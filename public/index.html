@@ -1,0 +1,2269 @@
+
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aula Inteligente | Plataforma Educativa Institucional</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Iconos Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Marked.js para formatear respuestas IA -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- PDF.js para visualizar y extraer texto de documentos PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.14.305/pdf.min.js"></script>
+    <script>
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.14.305/pdf.worker.min.js';
+    </script>
+
+    <!-- SheetJS para visualizar y leer hojas de cálculo Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <!-- MathJax para renderizado matemático -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            svg: { fontCache: 'global' }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        #excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+        #excel-table th, #excel-table td {
+            border: 1px solid #cbd5e1;
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+            white-space: nowrap;
+        }
+        #excel-table tr:nth-child(even) {
+            background-color: #f8fafc;
+        }
+        #excel-table tr:first-child {
+            background-color: #e2e8f0;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .prose h3 { font-size: 1.125rem; font-weight: 700; margin-top: 1rem; margin-bottom: 0.5rem; color: #0f172a; }
+        .prose p { margin-bottom: 0.75rem; }
+        .prose ul, .prose ol { margin-left: 1.25rem; margin-bottom: 0.75rem; }
+        .prose li { margin-bottom: 0.25rem; }
+        .prose ul { list-style-type: disc; }
+        .prose ol { list-style-type: decimal; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased selection:bg-brand-100 selection:text-brand-900 min-h-screen flex flex-col">
+
+    <!-- Notificación Toast Flotante -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal Selección de Rol -->
+    <div id="login-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full space-y-6 shadow-2xl border border-slate-200">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 bg-brand-600 text-white rounded-2xl flex items-center justify-center mx-auto shadow-md">
+                    <i data-lucide="graduation-cap" class="w-8 h-8"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-900">Aula <span class="text-brand-600">Inteligente</span></h2>
+                <p class="text-sm text-slate-500">Selecciona tu perfil institucional para ingresar a la plataforma</p>
+            </div>
+            <div class="space-y-3">
+                <button id="login-docente" class="w-full py-3.5 px-4 bg-brand-600 text-white rounded-xl font-semibold hover:bg-brand-700 transition flex items-center justify-center gap-2.5 shadow-sm">
+                    <i data-lucide="shield-check" class="w-5 h-5"></i> Ingresar como Docente
+                </button>
+                <button id="login-estudiante" class="w-full py-3.5 px-4 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition flex items-center justify-center gap-2.5 shadow-sm">
+                    <i data-lucide="user-check" class="w-5 h-5"></i> Ingresar como Estudiante
+                </button>
+            </div>
+            <p class="text-xs text-center text-slate-400">Acceso de demostración: perfil docente o estudiante</p>
+        </div>
+    </div>
+
+    <!-- Modal Formulario de Acceso -->
+    <div id="role-login-form" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm flex justify-center items-center z-50 hidden p-4">
+        <form id="form-login" class="bg-white rounded-2xl p-8 max-w-md w-full space-y-5 shadow-2xl border border-slate-200">
+            <div class="text-center space-y-1">
+                <h2 id="login-form-title" class="text-2xl font-bold text-slate-900"></h2>
+                <p class="text-xs text-slate-500">Ingresa tus credenciales de acceso</p>
+            </div>
+            <div>
+                <label for="user-name" class="block text-sm font-medium text-slate-700 mb-1">Nombre completo</label>
+                <input type="text" id="user-name" required placeholder="Ej. Jesús Antonio Pérez" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" autocomplete="off" />
+            </div>
+            <div>
+                <label for="user-pass" class="block text-sm font-medium text-slate-700 mb-1">Contraseña institucional</label>
+                <input type="password" id="user-pass" required placeholder="••••••••" class="w-full p-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" autocomplete="off" />
+            </div>
+            <p id="login-error" class="text-rose-600 text-sm font-medium bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg hidden"></p>
+            <div class="flex items-center justify-between gap-3 pt-2">
+                <button type="button" id="btn-login-cancel" class="px-4 py-2.5 text-slate-600 font-semibold hover:bg-slate-100 rounded-xl transition">Volver</button>
+                <button type="submit" class="flex-grow py-2.5 px-6 bg-brand-600 hover:bg-brand-700 text-white rounded-xl font-semibold transition shadow-sm">Entrar al Aula</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Barra de Navegación Superior -->
+    <header id="app-header" class="hidden sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16 gap-2">
+                <!-- Logo -->
+                <div class="flex items-center gap-2.5 cursor-pointer group shrink-0" onclick="navigateTo('home')">
+                    <div class="bg-brand-600 text-white p-2 rounded-xl shadow-sm group-hover:bg-brand-700 transition">
+                        <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+                    </div>
+                    <span class="font-bold text-lg sm:text-xl tracking-tight text-slate-900">Aula <span class="text-brand-600">Inteligente</span></span>
+                </div>
+
+                <!-- Navegación Desktop -->
+                <nav class="hidden xl:flex items-center space-x-1">
+                    <button onclick="navigateTo('home')" id="nav-home" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="home" class="w-4 h-4"></i> Inicio
+                    </button>
+                    <button onclick="navigateTo('biblioteca')" id="nav-biblioteca" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="book-open" class="w-4 h-4"></i> Biblioteca
+                    </button>
+                    <button onclick="navigateTo('conocimiento')" id="nav-conocimiento" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="share-2" class="w-4 h-4"></i> Conocimiento
+                    </button>
+                    <button onclick="navigateTo('upload-video')" id="nav-upload-video" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="video" class="w-4 h-4"></i> Publicar Video
+                    </button>
+                    <button onclick="navigateTo('files-viewer')" id="nav-files-viewer" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="folder-open" class="w-4 h-4"></i> Archivos
+                    </button>
+                    <button onclick="navigateTo('ai-assistant')" id="nav-ai-assistant" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i> Asistente IA
+                    </button>
+                    <button onclick="navigateTo('examinations')" id="nav-examinations" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="clipboard-check" class="w-4 h-4"></i> Exámenes IA
+                    </button>
+                    <button onclick="navigateTo('progress')" id="nav-progress" class="nav-btn px-3 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+                        <i data-lucide="chart-no-axes-combined" class="w-4 h-4"></i> Mi Progreso
+                    </button>
+                </nav>
+
+                <!-- Usuario activo y Logout -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div class="hidden sm:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+                        <span id="user-name-display" class="text-xs font-semibold text-slate-800 max-w-[120px] truncate"></span>
+                        <span id="user-role-badge" class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md"></span>
+                    </div>
+                    <button id="logout-btn" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Salir</span>
+                    </button>
+                    <button onclick="toggleMobileMenu()" class="xl:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none">
+                        <i data-lucide="menu" class="w-6 h-6"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menú Móvil / Tablet -->
+        <div id="mobile-menu" class="hidden xl:hidden bg-white border-t border-slate-100 px-4 pt-2 pb-4 space-y-1 shadow-lg">
+            <div class="sm:hidden flex items-center justify-between px-3 py-2 mb-2 bg-slate-50 rounded-lg border border-slate-200">
+                <span id="m-user-name-display" class="text-xs font-semibold text-slate-800"></span>
+                <span id="m-user-role-badge" class="text-[11px] font-bold uppercase px-2 py-0.5 rounded-md"></span>
+            </div>
+            <button onclick="navigateTo('home'); toggleMobileMenu()" id="m-nav-home" class="m-nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="home" class="w-4 h-4"></i> Inicio
+            </button>
+            <button onclick="navigateTo('biblioteca'); toggleMobileMenu()" id="m-nav-biblioteca" class="m-nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="book-open" class="w-4 h-4"></i> Biblioteca Digital
+            </button>
+            <button onclick="navigateTo('conocimiento'); toggleMobileMenu()" id="m-nav-conocimiento" class="m-nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="share-2" class="w-4 h-4"></i> Conocimiento Compartido
+            </button>
+            <button onclick="navigateTo('upload-video'); toggleMobileMenu()" id="m-nav-upload-video" class="m-nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="video" class="w-4 h-4"></i> Publicar Video (Docentes)
+            </button>
+            <button onclick="navigateTo('files-viewer'); toggleMobileMenu()" id="m-nav-files-viewer" class="m-nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="folder-open" class="w-4 h-4"></i> Visor de Archivos
+            </button>
+            <button onclick="navigateTo('ai-assistant'); toggleMobileMenu()" id="m-nav-ai-assistant" class="m-nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> Asistente IA
+            </button>
+            <button onclick="navigateTo('examinations'); toggleMobileMenu()" id="m-nav-examinations" class="m-nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="clipboard-check" class="w-4 h-4"></i> Exámenes IA
+            </button>
+            <button onclick="navigateTo('progress'); toggleMobileMenu()" id="m-nav-progress" class="m-nav-btn w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2">
+                <i data-lucide="chart-no-axes-combined" class="w-4 h-4"></i> Mi Progreso
+            </button>
+        </div>
+    </header>
+
+    <!-- Contenido Principal SPA -->
+    <main id="main-content" class="hidden flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- 1. VISTA INICIO -->
+        <section id="view-home" class="space-y-8">
+            <div class="bg-gradient-to-br from-brand-700 via-brand-600 to-indigo-700 rounded-2xl p-8 md:p-12 text-white shadow-lg">
+                <div class="max-w-3xl space-y-4">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/15 text-white backdrop-blur-sm">
+                        <i data-lucide="zap" class="w-3.5 h-3.5"></i> Ecosistema Educativo Institucional con Gemini IA
+                    </span>
+                    <h1 class="text-3xl md:text-5xl font-bold tracking-tight">Bienvenido a Aula Inteligente</h1>
+                    <p class="text-brand-100 text-base md:text-lg leading-relaxed">
+                        Plataforma integral con lectores reales de documentos PDF y Excel, extracción inteligente de contenido para análisis con IA, generador de exámenes y reproductor integrado de videos educativos de YouTube.
+                    </p>
+                    <div class="pt-4 flex flex-wrap gap-3">
+                        <button onclick="navigateTo('files-viewer')" class="px-5 py-2.5 bg-white text-brand-700 font-semibold rounded-xl shadow hover:bg-brand-50 transition flex items-center gap-2">
+                            <i data-lucide="folder-open" class="w-4 h-4"></i> Visor de Archivos
+                        </button>
+                        <button onclick="navigateTo('ai-assistant')" class="px-5 py-2.5 bg-brand-800/60 hover:bg-brand-800 text-white font-semibold rounded-xl border border-white/20 transition flex items-center gap-2">
+                            <i data-lucide="bot" class="w-4 h-4"></i> Asistente IA + Videos
+                        </button>
+                        <button onclick="navigateTo('examinations')" class="px-5 py-2.5 bg-indigo-900/60 hover:bg-indigo-900 text-white font-semibold rounded-xl border border-white/20 transition flex items-center gap-2">
+                            <i data-lucide="clipboard-check" class="w-4 h-4"></i> Crear Examen IA
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accesos Rápidos -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div onclick="navigateTo('biblioteca')" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-brand-300 transition cursor-pointer group">
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                        <i data-lucide="library" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-900 mb-1">Biblioteca Digital</h3>
+                    <p class="text-sm text-slate-600">Consulta textos académicos con fórmulas MathJax y comparte libros PDF con toda la comunidad escolar.</p>
+                </div>
+
+                <div onclick="navigateTo('conocimiento')" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-brand-300 transition cursor-pointer group">
+                    <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                        <i data-lucide="share-2" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-900 mb-1">Conocimiento Compartido</h3>
+                    <p class="text-sm text-slate-600">Espacio colaborativo para compartir materiales educativos con la comunidad.</p>
+                </div>
+
+                <div onclick="navigateTo('files-viewer')" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-brand-300 transition cursor-pointer group">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                        <i data-lucide="file-spreadsheet" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-900 mb-1">Visor Documental</h3>
+                    <p class="text-sm text-slate-600">Carga hasta 30 archivos (Docente) o 20 (Estudiante) en PDF, Excel o Google Slides.</p>
+                </div>
+
+                <div onclick="navigateTo('ai-assistant')" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-brand-300 transition cursor-pointer group">
+                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-900 mb-1">Asistente Personal IA</h3>
+                    <p class="text-sm text-slate-600">Analiza el texto real de tus PDFs/Excel con Gemini IA y reproduce videos de YouTube aquí mismo.</p>
+                </div>
+
+                <div onclick="navigateTo('examinations')" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-brand-300 transition cursor-pointer group">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                        <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-900 mb-1">Exámenes con IA</h3>
+                    <p class="text-sm text-slate-600">Genera evaluaciones personalizadas de 1 a 50 preguntas con respuestas a partir de tus archivos.</p>
+                </div>
+
+                <div onclick="navigateTo('progress')" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-brand-300 transition cursor-pointer group">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                        <i data-lucide="chart-no-axes-combined" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-900 mb-1">Seguimiento del Progreso</h3>
+                    <p class="text-sm text-slate-600">Compara el primer y segundo parcial para visualizar la evolución académica de cada alumno.</p>
+                </div>
+
+                <div id="home-card-docente-video" onclick="navigateTo('upload-video')" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md hover:border-brand-300 transition cursor-pointer group">
+                    <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+                        <i data-lucide="video" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-bold text-lg text-slate-900 mb-1">Clases Oficiales (Docentes)</h3>
+                    <p class="text-sm text-slate-600">Publica y administra clases grabadas oficiales para los estudiantes de la institución.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEGUIMIENTO DEL PROGRESO ACADÉMICO -->
+        <section id="view-progress" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">Seguimiento del Progreso Académico</h2>
+                    <p class="text-sm text-slate-600">Compara las calificaciones del primer parcial (antes) y segundo parcial (con Aula Inteligente).</p>
+                </div>
+                <button onclick="loadAcademicProgress()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Actualizar datos</button>
+            </div>
+            <div id="progress-teacher-panel" class="hidden bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
+                <div>
+                    <h3 class="font-bold text-slate-900 text-lg">Registrar / actualizar calificaciones</h3>
+                    <p class="text-sm text-slate-500">El docente registra la calificación de cada alumno por materia. La comparación se actualiza automáticamente.</p>
+                </div>
+                <form id="grade-entry-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <input id="grade-student-name" required maxlength="120" placeholder="Nombre del alumno" class="p-3 border border-slate-300 rounded-xl text-sm lg:col-span-2" />
+                    <input id="grade-subject" required maxlength="100" placeholder="Materia" class="p-3 border border-slate-300 rounded-xl text-sm" />
+                    <label class="text-xs text-slate-600">Primer parcial (0–10)<input id="grade-partial-1" required type="number" min="0" max="10" step="0.1" placeholder="7.0" class="mt-1 w-full p-3 border border-slate-300 rounded-xl text-sm" /></label>
+                    <label class="text-xs text-slate-600">Segundo parcial (0–10)<input id="grade-partial-2" required type="number" min="0" max="10" step="0.1" placeholder="9.0" class="mt-1 w-full p-3 border border-slate-300 rounded-xl text-sm" /></label>
+                    <button type="submit" id="grade-save-btn" class="sm:col-span-2 lg:col-span-5 px-4 py-3 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-semibold">Guardar calificaciones</button>
+                </form>
+            </div>
+            <div id="progress-summary" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div><h3 class="font-bold text-slate-900">Comparación de parciales</h3><p id="progress-view-description" class="text-xs text-slate-500">Tu evolución académica por materia.</p></div>
+                    <span class="text-xs px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold">Escala de 0 a 10</span>
+                </div>
+                <div id="progress-table-container" class="overflow-x-auto">
+                    <p class="text-sm text-slate-500 py-6 text-center">Inicia sesión para consultar el progreso académico.</p>
+                </div>
+            </div>
+            <p class="text-xs text-slate-400">Nota: la comparación muestra cambios en las calificaciones; no demuestra por sí sola que Aula Inteligente haya causado la mejora. Esta versión utiliza perfiles de demostración.</p>
+        </section>
+
+        <!-- 2. VISTA BIBLIOTECA DIGITAL -->
+        <section id="view-biblioteca" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">Biblioteca Digital</h2>
+                    <p class="text-sm text-slate-600">Catálogo institucional abierto y libros PDF compartidos por la comunidad.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="text-xs text-slate-500">Docentes y estudiantes pueden publicar libros para toda la comunidad.</span>
+                </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+                <h3 class="font-bold text-slate-900">Compartir un libro con la comunidad</h3>
+                <p class="text-xs text-slate-500">El libro se guarda en el servidor para que otros alumnos y docentes puedan leerlo desde sus dispositivos.</p>
+                <form id="book-upload-form" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <input id="book-upload-title" required maxlength="120" placeholder="Título del libro" class="p-2.5 text-sm border border-slate-300 rounded-xl" />
+                    <select id="book-upload-category" required class="p-2.5 text-sm border border-slate-300 rounded-xl bg-white">
+                        <option value="Matemáticas">Matemáticas</option><option value="Historia de México">Historia de México</option><option value="Ciencias">Ciencias</option><option value="Tecnología">Tecnología</option><option value="Humanidades">Humanidades</option><option value="Subidos">Otros / General</option>
+                    </select>
+                    <input id="book-upload-author" maxlength="100" placeholder="Autor (opcional)" class="p-2.5 text-sm border border-slate-300 rounded-xl" />
+                    <input id="book-upload-summary" maxlength="300" placeholder="Descripción breve (opcional)" class="p-2.5 text-sm border border-slate-300 rounded-xl" />
+                    <input id="biblioteca-upload-book" type="file" required accept="application/pdf,.pdf" class="md:col-span-2 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:py-2 file:font-semibold file:text-brand-700 hover:file:bg-brand-100" />
+                    <button id="book-upload-submit" type="submit" class="md:col-span-2 px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl">Publicar libro para todos</button>
+                </form>
+                <p class="text-[11px] text-slate-400">Solo publica materiales que tengas permiso para compartir. Límite: 40 MB por PDF.</p>
+            </div>
+            <!-- Filtro de categoría -->
+            <div class="flex flex-wrap gap-2" id="biblioteca-filters">
+                <button onclick="filterBiblioteca('Todos')" class="bib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white">Todos</button>
+                <button onclick="filterBiblioteca('Matemáticas')" class="bib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">Matemáticas</button>
+                <button onclick="filterBiblioteca('Historia de México')" class="bib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">Historia de México</button>
+                <button onclick="filterBiblioteca('Ciencias')" class="bib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">Ciencias</button>
+                <button onclick="filterBiblioteca('Tecnología')" class="bib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">Tecnología</button>
+                <button onclick="filterBiblioteca('Humanidades')" class="bib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">Humanidades</button>
+                <button onclick="filterBiblioteca('Subidos')" class="bib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600">Otros / Subidos</button>
+            </div>
+
+            <!-- Grid de libros -->
+            <div id="biblioteca-books-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+        <!-- 3. VISTA CONOCIMIENTO COMPARTIDO -->
+        <section id="view-conocimiento" class="hidden space-y-6">
+            <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 bg-purple-100 text-purple-700 rounded-xl">
+                            <i data-lucide="share-2" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-900">Conocimiento Compartido</h2>
+                            <p class="text-sm text-slate-600">Espacio colaborativo donde los alumnos publican videos educativos y los docentes moderan el contenido.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Caja de subida solo visible para Estudiantes -->
+                <div id="conocimiento-student-uploader" class="bg-purple-50/70 border-2 border-dashed border-purple-300 rounded-2xl p-6 text-center space-y-3">
+                    <div class="w-12 h-12 bg-white text-purple-600 rounded-full flex items-center justify-center mx-auto shadow-sm">
+                        <i data-lucide="video" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900">Comparte tu video educativo con tus compañeros</h3>
+                    <p class="text-xs text-slate-600 max-w-md mx-auto">Sube tutoriales, exposiciones o explicaciones en video (máximo 100 MB por archivo).</p>
+                    <div>
+                        <label for="conocimiento-video-upload" class="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+                            <i data-lucide="upload-cloud" class="w-4 h-4"></i> Seleccionar Videos Educativos
+                        </label>
+                        <input type="file" id="conocimiento-video-upload" accept="video/*" multiple class="hidden" />
+                    </div>
+                </div>
+
+                <!-- Banner informativo para Docentes -->
+                <div id="conocimiento-teacher-banner" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center gap-3 text-sm text-amber-900">
+                    <i data-lucide="shield" class="w-5 h-5 text-amber-600 shrink-0"></i>
+                    <span>Modo Moderación Docente activo: puedes reproducir y eliminar videos compartidos por los estudiantes.</span>
+                </div>
+
+                <!-- Galería de videos compartidos -->
+                <div>
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 mb-4">Videos de la Comunidad Estudiantil</h3>
+                    <div id="conocimiento-shared-videos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. VISTA PUBLICAR VIDEO OFICIAL (SOLO DOCENTES) -->
+        <section id="view-upload-video" class="hidden max-w-4xl mx-auto space-y-6">
+            <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                    <div class="p-2.5 bg-rose-100 text-rose-600 rounded-xl">
+                        <i data-lucide="video" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900">Publicar Clases Oficiales</h2>
+                        <p class="text-sm text-slate-600">Exclusivo para Docentes: sube clases grabadas en video (máx. 100 MB) para disponibilidad institucional.</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center space-y-3">
+                    <label for="video-upload" class="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> Seleccionar Videos de Clase
+                    </label>
+                    <input type="file" id="video-upload" accept="video/*" multiple class="hidden" />
+                    <p class="text-xs text-slate-500">Formatos MP4, WebM u OGG hasta 100 MB cada uno.</p>
+                </div>
+
+                <div id="video-list" class="space-y-3"></div>
+            </div>
+        </section>
+
+        <!-- 5. VISTA VISOR Y GESTIÓN DE ARCHIVOS -->
+        <section id="view-files-viewer" class="hidden space-y-6">
+            <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 bg-indigo-100 text-indigo-700 rounded-xl">
+                            <i data-lucide="folder-search" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-900">Visor y Gestión de Archivos</h2>
+                            <p id="files-upload-info" class="text-sm text-slate-600"></p>
+                        </div>
+                    </div>
+
+                    <button id="download-file-btn" class="hidden px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2 self-start sm:self-auto" onclick="downloadCurrentFile()">
+                        <i data-lucide="download" class="w-4 h-4"></i> Descargar Activo
+                    </button>
+                </div>
+
+                <!-- Zona de Carga -->
+                <div class="bg-slate-50 border-2 border-dashed border-slate-300 hover:border-brand-400 rounded-2xl p-6 text-center transition">
+                    <label for="files-upload" class="cursor-pointer flex flex-col items-center justify-center space-y-2">
+                        <div class="p-3 bg-white rounded-full shadow-sm text-brand-600">
+                            <i data-lucide="upload-cloud" class="w-7 h-7"></i>
+                        </div>
+                        <span class="text-sm font-semibold text-slate-800">Haz clic para subir archivos desde tu dispositivo</span>
+                        <span class="text-xs text-slate-500">Soporta PDF (.pdf), Excel (.xls, .xlsx) y PowerPoint (.ppt, .pptx)</span>
+                        <input type="file" id="files-upload" accept=".pdf,.xls,.xlsx,.ppt,.pptx" multiple class="hidden" />
+                    </label>
+                </div>
+
+                <!-- Lista de archivos cargados en la sesión -->
+                <div id="files-session-wrapper" class="hidden space-y-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Archivos en tu sesión (haz clic para visualizar)</h3>
+                    <div id="files-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+
+                <!-- Barra de consulta rápida con IA para el archivo activo -->
+                <div id="file-ia-consult-container" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-bold text-indigo-900 flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i> Consultar a la IA sobre el archivo activo
+                        </span>
+                        <span id="active-file-badge" class="text-xs font-semibold bg-white text-indigo-700 px-2.5 py-1 rounded-lg border border-indigo-200"></span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="file-ia-input" placeholder="Ej: Resume los puntos clave o explícalo con ejemplos..." class="flex-grow p-2.5 text-sm border border-indigo-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 outline-none" />
+                        <button onclick="handleFileIAConsult()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition shrink-0">
+                            Analizar con IA
+                        </button>
+                    </div>
+                </div>
+
+                <!-- VISOR PDF CON PAGINACIÓN Y TRES PUNTOS -->
+                <div id="pdf-viewer-container" class="hidden relative border border-slate-200 rounded-2xl p-4 bg-slate-100 space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-3 rounded-xl shadow-sm border border-slate-200 pr-12">
+                        <button onclick="pdfPrevPage()" id="pdf-prev-btn" class="bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-sm font-medium px-4 py-2 rounded-lg transition flex items-center gap-1.5">
+                            <i data-lucide="chevron-left" class="w-4 h-4"></i> Anterior
+                        </button>
+                        <span class="text-sm font-semibold text-slate-700">
+                            Página <span id="pdf-current-page" class="text-brand-600">1</span> de <span id="pdf-total-pages">1</span>
+                        </span>
+                        <button onclick="pdfNextPage()" id="pdf-next-btn" class="bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-sm font-medium px-4 py-2 rounded-lg transition flex items-center gap-1.5">
+                            Siguiente <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="overflow-auto flex justify-center py-2">
+                        <canvas id="pdf-canvas" class="shadow-md rounded-lg border border-slate-300 bg-white max-w-none h-auto" style="max-width:none;"></canvas>
+                    </div>
+                </div>
+
+                <!-- VISOR EXCEL CON SELECTOR DE HOJAS Y TRES PUNTOS -->
+                <div id="excel-viewer" class="hidden relative space-y-3 max-w-full border border-slate-200 rounded-2xl p-4 bg-slate-50">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pr-10">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-600" id="excel-sheet-name">Hoja de Cálculo</span>
+                        <select id="excel-sheet-select" class="text-xs font-medium border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white"></select>
+                    </div>
+                    <div class="overflow-auto border border-slate-200 rounded-xl max-h-[450px] bg-white shadow-inner">
+                        <table id="excel-table"></table>
+                    </div>
+                </div>
+
+                <!-- VISOR PPT / GOOGLE SLIDES -->
+                <div id="ppt-viewer" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-start gap-3">
+                        <i data-lucide="presentation" class="w-6 h-6 text-amber-600 shrink-0 mt-0.5"></i>
+                        <div class="space-y-1">
+                            <h3 class="font-bold text-amber-900">Visualización de Presentaciones PowerPoint</h3>
+                            <p class="text-sm text-amber-800">
+                                Pega el enlace de inserción de <strong>Google Slides</strong> (Archivo &rarr; Compartir &rarr; Publicar en la web &rarr; Insertar) para proyectar tu presentación:
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="url" id="ppt-embed-url" placeholder="https://docs.google.com/presentation/d/.../embed" class="flex-grow p-2.5 text-sm border border-amber-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                        <button onclick="loadPptIframe()" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded-xl transition">
+                            Cargar Presentación
+                        </button>
+                    </div>
+                    <div id="ppt-iframe-wrapper" class="hidden pt-2">
+                        <iframe id="ppt-iframe" class="w-full h-[480px] rounded-xl border border-amber-300 bg-white" frameborder="0" allowfullscreen></iframe>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. VISTA ASISTENTE IA + REPRODUCTOR YOUTUBE INTEGRADO -->
+        <section id="view-ai-assistant" class="hidden max-w-4xl mx-auto space-y-6">
+            <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 bg-brand-100 text-brand-700 rounded-xl">
+                            <i data-lucide="bot" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-900">Asistente Personal de Estudio (Gemini IA)</h2>
+                            <p class="text-sm text-slate-600">Analiza tus archivos o libros, resuelve dudas con fórmulas y reproduce videos de YouTube aquí mismo.</p>
+                        </div>
+                    </div>
+                    <span id="ia-context-pill" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 border border-slate-200">
+                        Sin archivo seleccionado
+                    </span>
+                </div>
+
+                <!-- Reproductor Directo de Enlace o ID de YouTube -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+                    <label for="direct-yt-url" class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                        <i data-lucide="youtube" class="w-4 h-4 text-rose-600"></i> Reproductor Directo de YouTube en Página
+                    </label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="direct-yt-url" placeholder="Pega cualquier enlace o ID de YouTube (ej. https://youtu.be/aVNa-J8iB5I)..." class="flex-grow p-2.5 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-brand-500 outline-none" />
+                        <button type="button" onclick="playDirectYouTubeInput()" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-1.5 shrink-0">
+                            <i data-lucide="play" class="w-4 h-4 fill-current"></i> Reproducir Aquí
+                        </button>
+                    </div>
+                </div>
+
+                <form id="ai-form" class="space-y-3">
+                    <div>
+                        <label for="ai-question" class="sr-only">Tu pregunta académica</label>
+                        <textarea id="ai-question" rows="3" placeholder="Ej: Explícame las reglas de derivación con ejemplos o resume el archivo cargado..." class="w-full p-3.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition resize-none" required></textarea>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                            <input type="checkbox" id="ia-general-mode" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+                            <span>Permitir consulta libre sin archivo cargado</span>
+                        </label>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="clearIaResponse()" class="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-sm font-semibold rounded-xl transition">
+                                Limpiar
+                            </button>
+                            <button type="submit" id="ask-ia-btn" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+                                <i data-lucide="send" class="w-4 h-4"></i> Preguntar a la IA
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Área de Respuesta IA + Tarjetas de YouTube Reproducibles Aquí Mismo -->
+                <div class="space-y-3 pt-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block">Respuesta del Tutor Virtual y Videos Integrados</span>
+                    <div id="ia-response" class="border border-slate-200 p-5 rounded-2xl bg-slate-50 min-h-[140px] text-slate-700 leading-relaxed">
+                        <span class="text-slate-400 italic text-sm">La respuesta estructurada, los enlaces bibliográficos y los videos reproducibles aparecerán aquí...</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. VISTA EXÁMENES IA -->
+        <section id="view-examinations" class="hidden max-w-4xl mx-auto space-y-6">
+            <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-sm space-y-6">
+                <div class="flex items-center gap-3 border-b border-slate-100 pb-4">
+                    <div class="p-2.5 bg-indigo-100 text-indigo-700 rounded-xl">
+                        <i data-lucide="clipboard-check" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900">Generador de Exámenes con IA</h2>
+                        <p class="text-sm text-slate-600">Crea evaluaciones personalizadas a partir de tus archivos cargados o libros de la biblioteca.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label for="exam-file-select" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">1. Fuente / Archivo</label>
+                        <select id="exam-file-select" class="w-full p-3 text-sm border border-slate-300 rounded-xl bg-white focus:ring-2 focus:ring-indigo-500 outline-none"></select>
+                    </div>
+                    <div>
+                        <label for="exam-topic" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">2. Tema específico</label>
+                        <input type="text" id="exam-topic" placeholder="Ej. Derivadas, Historia de México..." class="w-full p-3 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    </div>
+                    <div>
+                        <label for="exam-questions" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">3. Número de preguntas (1-50)</label>
+                        <input type="number" id="exam-questions" value="5" min="1" max="50" class="w-full p-3 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                        <input type="checkbox" id="exam-include-answers" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                        <span>Incluir hoja de respuestas al final del examen</span>
+                    </label>
+                    <button id="generate-exam-btn" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center gap-2">
+                        <i data-lucide="file-check-2" class="w-4 h-4"></i> Generar Examen
+                    </button>
+                </div>
+
+                <div id="exam-result" class="border border-slate-200 rounded-2xl p-6 bg-slate-50 min-h-[140px] prose max-w-none">
+                    <span class="text-slate-400 italic text-sm">Configura los parámetros superiores y haz clic en "Generar Examen"...</span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL DE LECTURA DE LIBROS (TEXTO Y PDF) -->
+    <div id="book-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm flex justify-center items-center z-50 hidden p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="flex justify-between items-center px-6 py-4 border-b border-slate-200 bg-slate-50">
+                <div>
+                    <span id="book-modal-category" class="text-[11px] font-bold uppercase tracking-wider text-brand-600"></span>
+                    <h3 id="book-title" class="font-bold text-lg text-slate-900"></h3>
+                </div>
+                <div class="flex items-center gap-1 relative" id="book-modal-actions">
+                    <button id="book-three-dots" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-200 rounded-lg transition" title="Opciones IA del libro">
+                        <i data-lucide="more-vertical" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="closeBookModal()" class="p-2 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Cerrar libro">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="book-content-area" class="p-6 overflow-auto flex-grow bg-white">
+                <div id="book-text-content" class="prose max-w-none text-slate-700 leading-relaxed"></div>
+                <div id="book-pdf-wrapper" class="hidden flex justify-center">
+                    <canvas id="book-pdf-canvas" class="shadow-md border border-slate-300 rounded-lg"></canvas>
+                </div>
+            </div>
+
+            <div class="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
+                <button onclick="bookPrevPage()" id="book-prev-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-sm font-semibold transition flex items-center gap-1.5">
+                    <i data-lucide="chevron-left" class="w-4 h-4"></i> Anterior
+                </button>
+                <span id="book-page-indicator" class="text-sm font-semibold text-slate-700">Página 1</span>
+                <button onclick="bookNextPage()" id="book-next-btn" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-sm font-semibold transition flex items-center gap-1.5">
+                    Siguiente <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL REPRODUCTOR INTEGRADO DE YOUTUBE (SE REPRODUCE AQUÍ MISMO) -->
+    <div id="youtube-player-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex justify-center items-center z-[80] hidden p-4">
+        <div class="bg-slate-900 text-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl border border-slate-700 flex flex-col">
+            <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800 bg-slate-900">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="p-1.5 bg-rose-600 rounded-lg shrink-0">
+                        <i data-lucide="youtube" class="w-4 h-4 text-white"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <h3 id="yt-modal-title" class="font-bold text-sm sm:text-base truncate">Reproduciendo Video Educativo</h3>
+                        <p id="yt-modal-channel" class="text-xs text-slate-400 truncate"></p>
+                    </div>
+                </div>
+                <button onclick="closeYouTubeModal()" class="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition shrink-0">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="relative w-full aspect-video bg-black">
+                <iframe id="yt-modal-iframe" class="w-full h-full" src="" title="Reproductor educativo de YouTube" frameborder="0" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+            </div>
+            <div class="px-5 py-3 bg-slate-900 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                <span>Reproducción integrada dentro de Aula Inteligente</span>
+                <a id="yt-modal-external-link" href="#" target="_blank" rel="noopener noreferrer" class="text-brand-400 hover:text-brand-300 underline flex items-center gap-1">
+                    Abrir respaldo en YouTube si el canal restringe inserción <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pie de Página -->
+    <footer class="bg-white border-t border-slate-200 py-5 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-2 text-xs text-slate-500">
+            <p>&copy; 2026 Aula Inteligente — Plataforma Educativa Institucional.</p>
+            <p>Soporte integrado para Gemini IA, PDF.js, SheetJS, MathJax y YouTube Embed.</p>
+        </div>
+    </footer>
+
+    <script>
+        lucide.createIcons();
+
+        // ==========================================
+        // GEMINI: LA CLAVE SE GUARDA EN EL SERVIDOR, NUNCA EN ESTE HTML
+        // ==========================================
+        const GEMINI_MODEL = "gemini-3-flash-preview";
+        async function callGeminiAPI(userPrompt, systemInstruction = "Eres un tutor académico experto en educación media superior de México. Responde en español claro, con Markdown y LaTeX cuando sea necesario.") {
+            const response = await fetch('/api/gemini', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt: userPrompt, systemInstruction })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || `Error del servidor (${response.status})`);
+            if (!data.text) throw new Error('Gemini no devolvió texto.');
+            return data.text;
+        }
+
+        // ==========================================
+        // EXTRACCIÓN DE TEXTO REAL DESDE PDF / EXCEL
+        // ==========================================
+        async function extractTextFromFile(file) {
+            if (!file) return "";
+            const ext = file.name.split('.').pop().toLowerCase();
+
+            if (ext === 'pdf') {
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const doc = await pdfjsLib.getDocument(new Uint8Array(arrayBuffer)).promise;
+                    const maxPagesToRead = Math.min(doc.numPages, 8);
+                    let extracted = "";
+                    for (let p = 1; p <= maxPagesToRead; p++) {
+                        const page = await doc.getPage(p);
+                        const content = await page.getTextContent();
+                        const pageText = content.items.map(i => i.str).join(' ');
+                        extracted += `\n--- Página ${p} ---\n${pageText}`;
+                    }
+                    return extracted.slice(0, 12000);
+                } catch {
+                    return "";
+                }
+            }
+
+            if (ext === 'xls' || ext === 'xlsx') {
+                try {
+                    const arrayBuffer = await file.arrayBuffer();
+                    const wb = XLSX.read(arrayBuffer, { type: 'array' });
+                    let extracted = "";
+                    wb.SheetNames.slice(0, 3).forEach(sheetName => {
+                        const csv = XLSX.utils.sheet_to_csv(wb.Sheets[sheetName]);
+                        extracted += `\n--- Hoja: ${sheetName} ---\n${csv}`;
+                    });
+                    return extracted.slice(0, 12000);
+                } catch {
+                    return "";
+                }
+            }
+
+            return "";
+        }
+
+        // ==========================================
+        // ESTADO GLOBAL DE LA APLICACIÓN
+        // ==========================================
+        let user = null; // { name, role: 'docente' | 'estudiante' }
+        let selectedLoginRole = null;
+
+        let userFiles = [];         // Archivos cargados por el usuario actual (máx 30 docente, 20 estudiante)
+        let activeFileIndex = -1;   // Índice del archivo activo en userFiles
+        let officialVideos = [];    // Videos subidos por Docentes
+        let sharedVideos = [];      // Videos educativos subidos por Estudiantes en Conocimiento Compartido
+        let sharedBooks = [];       // Libros PDF subidos por usuarios a la Biblioteca
+
+        // Estado PDF activo en Visor
+        let pdfDoc = null;
+        let currentPdfPage = 1;
+        let pdfRenderInProgress = false;
+        let activeWorkbook = null;
+
+        // Estado Libro activo en Modal
+        let currentBook = null;
+        let currentBookPage = 0;
+        let bookPdfDoc = null;
+
+        // ==========================================
+        // NOTIFICACIONES TOAST (SIN ALERT/PROMPT)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 text-white border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warning: 'bg-amber-600 text-white border-amber-500',
+                error: 'bg-rose-600 text-white border-rose-500'
+            };
+            toast.className = `${colors[type] || colors.info} pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white shrink-0">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            `;
+            container.appendChild(toast);
+            lucide.createIcons({ root: toast });
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 4200);
+        }
+
+        // ==========================================
+        // AUTENTICACIÓN Y CONTROL DE ROLES
+        // ==========================================
+        const loginModal = document.getElementById('login-modal');
+        const roleLoginForm = document.getElementById('role-login-form');
+        const formLogin = document.getElementById('form-login');
+        const inputName = document.getElementById('user-name');
+        const inputPass = document.getElementById('user-pass');
+        const loginFormTitle = document.getElementById('login-form-title');
+        const loginError = document.getElementById('login-error');
+
+        document.getElementById('login-docente').addEventListener('click', () => openLoginForm('docente'));
+        document.getElementById('login-estudiante').addEventListener('click', () => openLoginForm('estudiante'));
+        document.getElementById('btn-login-cancel').addEventListener('click', () => {
+            roleLoginForm.classList.add('hidden');
+            loginModal.classList.remove('hidden');
+            loginError.classList.add('hidden');
+        });
+
+        function openLoginForm(role) {
+            selectedLoginRole = role;
+            loginModal.classList.add('hidden');
+            roleLoginForm.classList.remove('hidden');
+            loginFormTitle.textContent = role === 'docente' ? 'Ingreso Docente' : 'Ingreso Estudiante';
+            inputName.value = '';
+            inputPass.value = '';
+            loginError.classList.add('hidden');
+            inputName.focus();
+        }
+
+        formLogin.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = inputName.value.trim();
+            const pass = inputPass.value.trim();
+
+            if (!name) {
+                loginError.textContent = 'Por favor ingresa tu nombre.';
+                loginError.classList.remove('hidden');
+                return;
+            }
+
+            let valid = false;
+            if (selectedLoginRole === 'docente' && pass === 'Plantel 34') valid = true;
+            if (selectedLoginRole === 'estudiante' && pass === 'alumno01') valid = true;
+
+            if (!valid) {
+                loginError.textContent = 'Contraseña incorrecta para el rol seleccionado.';
+                loginError.classList.remove('hidden');
+                return;
+            }
+
+            user = { name, role: selectedLoginRole };
+            userFiles = [];
+            activeFileIndex = -1;
+            pdfDoc = null;
+            currentPdfPage = 1;
+            currentBook = null;
+
+            roleLoginForm.classList.add('hidden');
+            loginModal.classList.add('hidden');
+            document.getElementById('app-header').classList.remove('hidden');
+            document.getElementById('main-content').classList.remove('hidden');
+
+            applyRoleUI();
+            navigateTo('home');
+            showToast(`Bienvenido(a), ${user.name}`, 'success');
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            user = null;
+            userFiles = [];
+            activeFileIndex = -1;
+            pdfDoc = null;
+            currentBook = null;
+            closeYouTubeModal();
+            closeBookModal();
+            clearIaResponse();
+            resetViewerUI();
+
+            document.getElementById('app-header').classList.add('hidden');
+            document.getElementById('main-content').classList.add('hidden');
+            loginModal.classList.remove('hidden');
+            showToast('Sesión cerrada correctamente.', 'info');
+        });
+
+        function applyRoleUI() {
+            if (!user) return;
+            const isDocente = user.role === 'docente';
+            const roleLabel = isDocente ? 'Docente' : 'Estudiante';
+            const badgeClass = isDocente
+                ? 'bg-brand-100 text-brand-800 border border-brand-200'
+                : 'bg-indigo-100 text-indigo-800 border border-indigo-200';
+
+            document.getElementById('user-name-display').textContent = user.name;
+            const badge = document.getElementById('user-role-badge');
+            badge.textContent = roleLabel;
+            badge.className = `text-[11px] font-bold uppercase px-2 py-0.5 rounded-md ${badgeClass}`;
+
+            document.getElementById('m-user-name-display').textContent = user.name;
+            const mBadge = document.getElementById('m-user-role-badge');
+            mBadge.textContent = roleLabel;
+            mBadge.className = `text-[11px] font-bold uppercase px-2 py-0.5 rounded-md ${badgeClass}`;
+
+            // Permisos por rol
+            document.getElementById('nav-upload-video').style.display = isDocente ? 'flex' : 'none';
+            document.getElementById('m-nav-upload-video').style.display = isDocente ? 'flex' : 'none';
+            document.getElementById('home-card-docente-video').style.display = isDocente ? 'block' : 'none';
+
+            document.getElementById('conocimiento-student-uploader').style.display = isDocente ? 'none' : 'block';
+            document.getElementById('conocimiento-teacher-banner').style.display = isDocente ? 'flex' : 'none';
+
+            updateFilesUploadInfo();
+            updateExamFileSelect();
+            updateIAContextPill();
+        }
+
+        // ==========================================
+        // NAVEGACIÓN SPA
+        // ==========================================
+        function navigateTo(view) {
+            const views = ['home', 'biblioteca', 'conocimiento', 'upload-video', 'files-viewer', 'ai-assistant', 'examinations', 'progress'];
+            views.forEach(v => {
+                const sec = document.getElementById('view-' + v);
+                if (sec) sec.classList.add('hidden');
+
+                const dBtn = document.getElementById('nav-' + v);
+                if (dBtn) {
+                    dBtn.classList.remove('bg-brand-50', 'text-brand-700', 'font-semibold');
+                    dBtn.classList.add('text-slate-600', 'hover:bg-slate-100');
+                }
+
+                const mBtn = document.getElementById('m-nav-' + v);
+                if (mBtn) {
+                    mBtn.classList.remove('bg-brand-50', 'text-brand-700', 'font-semibold');
+                    mBtn.classList.add('text-slate-600');
+                }
+            });
+
+            const target = document.getElementById('view-' + view);
+            if (target) target.classList.remove('hidden');
+
+            const activeD = document.getElementById('nav-' + view);
+            if (activeD) {
+                activeD.classList.remove('text-slate-600', 'hover:bg-slate-100');
+                activeD.classList.add('bg-brand-50', 'text-brand-700', 'font-semibold');
+            }
+
+            const activeM = document.getElementById('m-nav-' + view);
+            if (activeM) {
+                activeM.classList.remove('text-slate-600');
+                activeM.classList.add('bg-brand-50', 'text-brand-700', 'font-semibold');
+            }
+
+            if (view === 'biblioteca') renderBibliotecaBooks();
+            if (view === 'conocimiento') renderSharedVideos();
+            if (view === 'upload-video') renderOfficialVideos();
+            if (view === 'files-viewer') renderFilesList();
+            if (view === 'examinations') updateExamFileSelect();
+            if (view === 'ai-assistant') updateIAContextPill();
+            if (view === 'progress') loadAcademicProgress();
+        }
+
+        async function loadAcademicProgress() {
+            if (!user) return;
+            const teacherPanel = document.getElementById('progress-teacher-panel');
+            teacherPanel.classList.toggle('hidden', user.role !== 'docente');
+            document.getElementById('progress-view-description').textContent = user.role === 'docente'
+                ? 'Vista docente: progreso de todos los alumnos registrados.'
+                : 'Vista estudiante: solo se muestran los registros asociados a tu nombre de acceso.';
+            const container = document.getElementById('progress-table-container');
+            container.innerHTML = '<p class="text-sm text-slate-500 py-6 text-center">Cargando calificaciones…</p>';
+            try {
+                const params = new URLSearchParams({ role: user.role, name: user.name });
+                const response = await fetch(`/api/grades?${params.toString()}`);
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las calificaciones.');
+                renderAcademicProgress(data.grades || []);
+            } catch (error) {
+                container.innerHTML = `<p class="text-sm text-rose-600 py-6 text-center">${escapeHTML(error.message)}</p>`;
+                document.getElementById('progress-summary').innerHTML = '';
+            }
+        }
+
+        function renderAcademicProgress(grades) {
+            const container = document.getElementById('progress-table-container');
+            const summary = document.getElementById('progress-summary');
+            if (!grades.length) {
+                summary.innerHTML = '';
+                container.innerHTML = `<div class="text-center py-10"><div class="text-slate-300 mb-2"><i data-lucide="chart-no-axes-combined" class="w-10 h-10 mx-auto"></i></div><p class="font-semibold text-slate-700">Todavía no hay calificaciones registradas</p><p class="text-sm text-slate-500 mt-1">${user.role === 'docente' ? 'Registra el primer alumno en el formulario.' : 'Pide a tu docente que registre tus calificaciones usando tu mismo nombre de acceso.'}</p></div>`;
+                lucide.createIcons();
+                return;
+            }
+            const avg1 = grades.reduce((s, g) => s + Number(g.partial1), 0) / grades.length;
+            const avg2 = grades.reduce((s, g) => s + Number(g.partial2), 0) / grades.length;
+            const diff = avg2 - avg1;
+            const metric = (label, value, sub, color='text-slate-900') => `<div class="bg-white border border-slate-200 rounded-2xl p-4"><p class="text-xs text-slate-500">${label}</p><p class="text-2xl font-bold ${color} mt-1">${value}</p><p class="text-xs text-slate-400 mt-1">${sub}</p></div>`;
+            summary.innerHTML = metric('Promedio primer parcial', avg1.toFixed(1), 'Antes de Aula Inteligente') + metric('Promedio segundo parcial', avg2.toFixed(1), 'Con Aula Inteligente') + metric('Cambio promedio', `${diff > 0 ? '+' : ''}${diff.toFixed(1)} pts`, diff > 0 ? 'Aumento en el promedio' : diff < 0 ? 'Disminución en el promedio' : 'Sin cambio en el promedio', diff > 0 ? 'text-emerald-600' : diff < 0 ? 'text-rose-600' : 'text-slate-900');
+            const rows = grades.map(g => {
+                const d = Number(g.partial2) - Number(g.partial1);
+                const cls = d > 0 ? 'text-emerald-700 bg-emerald-50' : d < 0 ? 'text-rose-700 bg-rose-50' : 'text-slate-600 bg-slate-100';
+                return `<tr class="border-t border-slate-100"><td class="px-4 py-3 font-medium text-slate-800">${escapeHTML(g.studentName)}</td><td class="px-4 py-3 text-slate-600">${escapeHTML(g.subject)}</td><td class="px-4 py-3 tabular-nums">${Number(g.partial1).toFixed(1)}</td><td class="px-4 py-3 tabular-nums">${Number(g.partial2).toFixed(1)}</td><td class="px-4 py-3"><span class="inline-flex px-2.5 py-1 rounded-lg text-xs font-bold ${cls}">${d > 0 ? '+' : ''}${d.toFixed(1)} pts</span></td></tr>`;
+            }).join('');
+            container.innerHTML = `<table class="w-full text-sm text-left"><thead class="bg-slate-50 text-slate-500 text-xs uppercase"><tr><th class="px-4 py-3">Alumno</th><th class="px-4 py-3">Materia</th><th class="px-4 py-3">1.er parcial</th><th class="px-4 py-3">2.º parcial</th><th class="px-4 py-3">Cambio</th></tr></thead><tbody>${rows}</tbody></table>`;
+        }
+
+        document.getElementById('grade-entry-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (!user || user.role !== 'docente') return;
+            const button = document.getElementById('grade-save-btn');
+            button.disabled = true; button.textContent = 'Guardando…';
+            const payload = {
+                role: user.role, teacherName: user.name,
+                studentName: document.getElementById('grade-student-name').value.trim(),
+                subject: document.getElementById('grade-subject').value.trim(),
+                partial1: document.getElementById('grade-partial-1').value,
+                partial2: document.getElementById('grade-partial-2').value
+            };
+            try {
+                const response = await fetch('/api/grades', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'No se pudieron guardar las calificaciones.');
+                document.getElementById('grade-entry-form').reset();
+                showToast('Calificaciones guardadas correctamente.', 'success');
+                await loadAcademicProgress();
+            } catch (error) { showToast(error.message, 'error'); }
+            finally { button.disabled = false; button.textContent = 'Guardar calificaciones'; }
+        });
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        // ==========================================
+        // BIBLIOTECA DIGITAL + SUBIDA PDF + MATHJAX
+        // ==========================================
+        const defaultBooks = [
+            {
+                id: 'calc-dif',
+                title: 'Fundamentos de Cálculo Diferencial',
+                category: 'Matemáticas',
+                author: 'Academia de Matemáticas',
+                summary: 'Guía teórica y práctica sobre límites, continuidad y reglas de derivación paso a paso.',
+                pages: [
+                    '### Capítulo 1: Límites y Continuidad\n\nEl límite de una función $f(x)$ cuando $x$ tiende a un valor $a$ describe el comportamiento de la función cerca de ese punto:\n\n$$\\lim_{x \\to a} f(x) = L$$\n\nUna función es continua en $x = a$ si existe $f(a)$, existe el límite y ambos coinciden.',
+                    '### Capítulo 2: Definición de la Derivada\n\nLa derivada representa la pendiente de la recta tangente y la razón de cambio instantánea:\n\n$$f\'(x) = \\lim_{h \\to 0} \\frac{f(x+h) - f(x)}{h}$$\n\n**Regla de la potencia:** Si $f(x) = x^n$, entonces $f\'(x) = n \\cdot x^{n-1}$.',
+                    '### Capítulo 3: Aplicaciones de la Derivada\n\nLos puntos críticos ocurren donde $f\'(x) = 0$. Mediante el criterio de la segunda derivada $f\'\'(x)$ determinamos máximos y mínimos locales en problemas de optimización.'
+                ]
+            },
+            {
+                id: 'ciencia-datos',
+                title: 'Introducción a la Ciencia de Datos',
+                category: 'Tecnología',
+                author: 'Departamento de Cultura Digital',
+                summary: 'Limpieza de datos, medidas estadísticas, correlación y visualización de información.',
+                pages: [
+                    '### Capítulo 1: Ciclo de Vida de los Datos\n\nLa Ciencia de Datos combina estadística, programación y conocimiento del dominio para extraer valor de datos estructurados y no estructurados.',
+                    '### Capítulo 2: Estadística Descriptiva\n\nLa media aritmética y la desviación estándar permiten resumir conjuntos de datos:\n\n$$\\bar{x} = \\frac{1}{n}\\sum_{i=1}^{n} x_i, \\qquad s = \\sqrt{\\frac{1}{n-1}\\sum_{i=1}^{n}(x_i - \\bar{x})^2}$$',
+                    '### Capítulo 3: Visualización Efectiva\n\nSelecciona histogramas para distribuciones, diagramas de dispersión para correlación y gráficos de líneas para series temporales.'
+                ]
+            },
+            {
+                id: 'probabilidad',
+                title: 'Probabilidad y Estadística Aplicada',
+                category: 'Matemáticas',
+                author: 'Academia de Matemáticas',
+                summary: 'Espacios muestrales, probabilidad condicional, Teorema de Bayes y distribuciones.',
+                pages: [
+                    '### Capítulo 1: Probabilidad Clásica\n\nPara un espacio muestral equiprobable $\\Omega$, la probabilidad de un evento $A$ es:\n\n$$P(A) = \\frac{\\text{Casos favorables}}{\\text{Casos posibles}}$$',
+                    '### Capítulo 2: Teorema de Bayes\n\nPermite actualizar probabilidades a partir de nueva evidencia:\n\n$$P(A|B) = \\frac{P(B|A) \\cdot P(A)}{P(B)}$$',
+                    '### Capítulo 3: Distribución Normal\n\nLa campana de Gauss está definida por su media $\\mu$ y su desviación estándar $\\sigma$, estandarizándose mediante $Z = \\frac{x - \\mu}{\\sigma}$.'
+                ]
+            },
+            {
+                id: 'historia-mexico',
+                title: 'Historia de México: Independencia y Reforma',
+                category: 'Historia de México',
+                author: 'Academia de Humanidades',
+                summary: 'Procesos históricos de 1810 a 1876: causas, etapas de la Independencia y consolidación nacional.',
+                pages: [
+                    '### Etapa 1: Inicio de la Independencia (1810-1811)\n\nEl movimiento encabezado por Miguel Hidalgo e Ignacio Allende buscó la abolición de la esclavitud y la autonomía frente a la corona española.',
+                    '### Etapa 2: Organización y Sentimientos de la Nación\n\nJosé María Morelos y Pavón estructuró el movimiento insurgente y presentó en 1813 los *Sentimientos de la Nación* en Chilpancingo.',
+                    '### Etapa 3: Consumación y República Restaurada\n\nTras el Plan de Iguala y los Tratados de Córdoba en 1821 se consumó la independencia, dando paso a las luchas entre federalistas y centralistas.'
+                ]
+            },
+            {
+                id: 'ciencias-exp',
+                title: 'Laboratorio de Ciencias Experimentales',
+                category: 'Ciencias',
+                author: 'Academia de Ciencias',
+                summary: 'Método científico, normas de seguridad en laboratorio y análisis de fenómenos físicos y químicos.',
+                pages: [
+                    '### Módulo 1: El Método Científico\n\nComprende observación, planteamiento del problema, formulación de hipótesis, experimentación controlada y análisis de resultados.',
+                    '### Módulo 2: Conservación de la Energía\n\nEn un sistema aislado, la energía mecánica total permanece constante:\n\n$$E_m = E_c + E_p = \\frac{1}{2}mv^2 + mgh$$',
+                    '### Módulo 3: Seguridad en el Laboratorio\n\nUso obligatorio de bata, gafas de protección y etiquetado correcto de reactivos.'
+                ]
+            },
+            {
+                id: 'colaboracion-civica',
+                title: 'Colaboración Ciudadana y Derechos Humanos',
+                category: 'Historia de México',
+                author: 'Formación Socioemocional',
+                summary: 'Participación democrática, cultura de paz, salud integral y derechos fundamentales.',
+                pages: [
+                    '### Unidad 1: Participación Juvenil\n\nLa ciudadanía activa implica involucrarse en la solución pacífica de problemas comunitarios y escolares.',
+                    '### Unidad 2: Derechos Humanos y Dignidad\n\nLos derechos humanos son universales, inalienables e interdependientes, garantizando la igualdad y no discriminación.',
+                    '### Unidad 3: Cultura de Paz\n\nEl diálogo asertivo y la mediación permiten transformar conflictos en oportunidades de aprendizaje colectivo.'
+                ]
+            }
+            ,{id:'algebra-basica',title:'Álgebra para Bachillerato',category:'Matemáticas',author:'Aula Inteligente',summary:'Lenguaje algebraico, operaciones, productos notables y factorización.',pages:['### 1. Lenguaje algebraico\nUna variable representa un número que puede cambiar. Por ejemplo, el doble de un número se expresa como $2x$. Una expresión algebraica combina números, variables y operaciones.','### 2. Operaciones y productos notables\nPara sumar términos semejantes se suman sus coeficientes. Un producto notable es $(a+b)^2=a^2+2ab+b^2$.','### 3. Factorización\nFactorizar consiste en expresar una suma como producto. Por ejemplo: $x^2+5x+6=(x+2)(x+3)$.']},
+            {id:'geometria',title:'Geometría y Trigonometría',category:'Matemáticas',author:'Aula Inteligente',summary:'Ángulos, triángulos, perímetros, áreas y razones trigonométricas.',pages:['### 1. Figuras y ángulos\nUn ángulo mide la abertura entre dos semirrectas. La suma de los ángulos interiores de un triángulo es $180°$.','### 2. Áreas\nEl área del triángulo es $A=bh/2$ y la del círculo es $A=\pi r^2$.','### 3. Trigonometría\nEn un triángulo rectángulo: $\sin(\theta)=opuesto/hipotenusa$, $\cos(\theta)=adyacente/hipotenusa$.']},
+            {id:'fisica',title:'Física: Movimiento y Energía',category:'Ciencias',author:'Aula Inteligente',summary:'Movimiento, velocidad, aceleración, fuerza y conservación de energía.',pages:['### 1. Movimiento\nLa rapidez media es distancia entre tiempo: $v=d/t$. La aceleración mide el cambio de velocidad.','### 2. Leyes de Newton\nLa segunda ley establece que la fuerza neta es $F=ma$. La unidad de fuerza es el newton (N).','### 3. Energía\nLa energía cinética es $E_c=mv^2/2$ y la potencial gravitatoria es $E_p=mgh$.']},
+            {id:'quimica',title:'Química General',category:'Ciencias',author:'Aula Inteligente',summary:'Materia, átomos, tabla periódica, enlaces y reacciones químicas.',pages:['### 1. Materia y átomo\nLa materia tiene masa y ocupa espacio. El átomo contiene protones, neutrones y electrones.','### 2. Tabla periódica\nLos elementos se organizan por número atómico. Las filas son periodos y las columnas son grupos.','### 3. Reacciones\nUna ecuación química representa reactivos y productos. Debe balancearse para conservar el número de átomos de cada elemento.']},
+            {id:'biologia',title:'Biología: La vida y sus procesos',category:'Ciencias',author:'Aula Inteligente',summary:'Células, genética, ecosistemas y evolución.',pages:['### 1. La célula\nLa célula es la unidad estructural y funcional de los seres vivos. Puede ser procariota o eucariota.','### 2. Genética\nEl ADN contiene información hereditaria. Los genes son segmentos de ADN que participan en la expresión de características.','### 3. Ecosistemas\nUn ecosistema integra seres vivos y factores físicos que interactúan mediante cadenas alimentarias y ciclos de materia.']},
+            {id:'mexico-independencia',title:'Historia de México: Independencia',category:'Historia de México',author:'Aula Inteligente',summary:'Antecedentes, etapas, personajes y consumación de la Independencia.',pages:['### 1. Antecedentes\nLa desigualdad social, las reformas borbónicas y las ideas ilustradas influyeron en el descontento de Nueva España.','### 2. Inicio y organización\nEl movimiento comenzó en 1810. Miguel Hidalgo encabezó la primera etapa y José María Morelos organizó el movimiento insurgente.','### 3. Consumación\nEn 1821 se consumó la Independencia. El Plan de Iguala y el Ejército Trigarante fueron parte del proceso.']},
+            {id:'mexico-revolucion',title:'Historia de México: Revolución Mexicana',category:'Historia de México',author:'Aula Inteligente',summary:'Porfiriato, Madero, etapas revolucionarias y Constitución de 1917.',pages:['### 1. El Porfiriato\nDurante el gobierno de Porfirio Díaz hubo crecimiento económico, pero también desigualdad, concentración de tierras y falta de democracia.','### 2. Inicio de la Revolución\nFrancisco I. Madero llamó a levantarse contra la reelección mediante el Plan de San Luis, fechado en 1910.','### 3. Constitución de 1917\nLa Constitución incorporó derechos sociales y estableció bases importantes del México contemporáneo.']},
+            {id:'mexico-culturas',title:'México prehispánico y sus culturas',category:'Historia de México',author:'Aula Inteligente',summary:'Olmecas, mayas, mexicas y diversidad cultural mesoamericana.',pages:['### 1. Mesoamérica\nFue una región cultural con agricultura, ciudades, comercio, calendarios y tradiciones compartidas.','### 2. Civilización maya\nLos mayas desarrollaron sistemas de escritura, matemáticas, observación astronómica y ciudades-Estado.','### 3. Mexicas\nLos mexicas fundaron México-Tenochtitlan y formaron una estructura política y económica amplia antes de la conquista.']},
+            {id:'programacion',title:'Pensamiento computacional y programación',category:'Tecnología',author:'Aula Inteligente',summary:'Algoritmos, diagramas de flujo, pseudocódigo y fundamentos de Python.',pages:['### 1. Algoritmos\nUn algoritmo es una secuencia finita y ordenada de pasos para resolver un problema.','### 2. Diagramas de flujo\nLos símbolos representan acciones: óvalo para inicio/fin, rectángulo para proceso, rombo para decisión y paralelogramo para entrada/salida.','### 3. Programación\nPython utiliza variables, condicionales, ciclos y funciones para construir programas.']},
+            {id:'lectura-escritura',title:'Comunicación, lectura y redacción',category:'Humanidades',author:'Aula Inteligente',summary:'Comprensión lectora, tipos de texto, argumentación y ortografía.',pages:['### 1. Comprensión lectora\nIdentifica tema, idea principal, ideas secundarias y propósito del texto.','### 2. Tipos de texto\nLos textos narrativos cuentan hechos; los expositivos explican información; los argumentativos defienden una postura.','### 3. Argumentación\nUna argumentación sólida presenta una tesis, razones, evidencias y una conclusión coherente.']},
+            {id:'geografia',title:'Geografía y medio ambiente de México',category:'Humanidades',author:'Aula Inteligente',summary:'Relieve, clima, regiones naturales, población y sustentabilidad.',pages:['### 1. Territorio mexicano\nMéxico tiene costas en el océano Pacífico, el golfo de México y el mar Caribe, además de gran diversidad de relieves.','### 2. Regiones naturales\nEl clima, el suelo, el agua y la vegetación influyen en la distribución de ecosistemas.','### 3. Sustentabilidad\nEl uso responsable de recursos busca satisfacer necesidades actuales sin comprometer las de futuras generaciones.']}
+        ];
+
+        let currentBibFilter = 'Todos';
+
+        function filterBiblioteca(cat) {
+            currentBibFilter = cat;
+            document.querySelectorAll('.bib-filter-btn').forEach(btn => {
+                const active = btn.getAttribute('onclick')?.includes(`'${cat}'`);
+                btn.className = `bib-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${active ? 'bg-brand-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}`;
+            });
+            renderBibliotecaBooks();
+        }
+
+        async function loadSharedBooks() {
+            try {
+                const response = await fetch('/api/books');
+                if (!response.ok) throw new Error('No se pudo consultar el catálogo compartido.');
+                const data = await response.json();
+                sharedBooks = (data.books || []).map(book => ({ ...book, file: null, pages: null }));
+                renderBibliotecaBooks(); updateExamFileSelect();
+            } catch (error) { showToast(error.message || 'Error al cargar libros compartidos.', 'error'); }
+        }
+
+        document.getElementById('book-upload-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!user) { showToast('Inicia sesión primero.', 'error'); return; }
+            const file = document.getElementById('biblioteca-upload-book').files[0];
+            if (!file || file.type !== 'application/pdf') { showToast('Selecciona un archivo PDF válido.', 'error'); return; }
+            if (file.size > 40 * 1024 * 1024) { showToast('El PDF supera el límite de 40 MB.', 'error'); return; }
+            const button = document.getElementById('book-upload-submit'); button.disabled = true; button.textContent = 'Publicando…';
+            try {
+                const form = new FormData();
+                form.append('file', file);
+                form.append('title', document.getElementById('book-upload-title').value.trim());
+                form.append('category', document.getElementById('book-upload-category').value);
+                form.append('author', document.getElementById('book-upload-author').value.trim() || user.name);
+                form.append('summary', document.getElementById('book-upload-summary').value.trim() || 'Libro compartido por la comunidad escolar.');
+                form.append('uploadedBy', user.name); form.append('role', user.role);
+                const response = await fetch('/api/books', { method: 'POST', body: form });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(result.error || 'No se pudo publicar el libro.');
+                document.getElementById('book-upload-form').reset();
+                await loadSharedBooks();
+                showToast('Libro publicado. Ya está disponible para los demás usuarios.', 'success');
+            } catch (error) { showToast(error.message, 'error'); }
+            finally { button.disabled = false; button.textContent = 'Publicar libro para todos'; }
+        });
+
+        function escapeHTML(value) { return String(value ?? '').replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c])); }
+
+        function renderBibliotecaBooks() {
+            const container = document.getElementById('biblioteca-books-list');
+            container.innerHTML = '';
+            const allBooks = defaultBooks.concat(sharedBooks);
+            const filtered = currentBibFilter === 'Todos'
+                ? allBooks
+                : allBooks.filter(b => b.category === currentBibFilter);
+
+            if (!filtered.length) {
+                container.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 text-sm">No hay libros en esta categoría todavía.</div>`;
+                return;
+            }
+
+            filtered.forEach(book => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-brand-300 transition flex flex-col justify-between';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-1 rounded-md">${book.category}</span>
+                            <span class="text-xs text-slate-400">${book.file || book.downloadUrl ? 'PDF' : (book.pages?.length || 1) + ' secciones'}</span>
+                        </div>
+                        <h3 class="font-bold text-lg text-slate-900 mt-3 cursor-pointer hover:text-brand-600 transition" onclick="openBookById('${book.id}')">${escapeHTML(book.title)}</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Por: ${escapeHTML(book.author || 'Comunidad escolar')}</p>
+                        <p class="text-sm text-slate-600 mt-2.5">${escapeHTML(book.summary || '')}</p>
+                    </div>
+                    <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <button onclick="openBookById('${book.id}')" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 transition flex items-center gap-1">
+                            <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Leer libro
+                        </button>
+                        <button onclick="askAIAboutBook('${book.id}')" class="text-xs font-semibold text-brand-600 hover:text-brand-800 flex items-center gap-1">
+                            Consultar IA <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons({ root: container });
+        }
+
+        async function openBookById(id) {
+            const allBooks = defaultBooks.concat(sharedBooks);
+            const book = allBooks.find(b => b.id === id);
+            if (!book) return;
+
+            currentBook = book;
+            currentBookPage = 0;
+            bookPdfDoc = null;
+            updateIAContextPill();
+
+            document.getElementById('book-modal-category').textContent = `${book.category} • ${book.author}`;
+            document.getElementById('book-title').textContent = book.title;
+            document.getElementById('book-modal').classList.remove('hidden');
+
+            const textDiv = document.getElementById('book-text-content');
+            const pdfWrap = document.getElementById('book-pdf-wrapper');
+
+            if (book.file || book.downloadUrl) {
+                textDiv.classList.add('hidden');
+                pdfWrap.classList.remove('hidden');
+                try {
+                    let pdfBytes;
+                    if (book.file) pdfBytes = new Uint8Array(await book.file.arrayBuffer());
+                    else { const res = await fetch(book.downloadUrl); if (!res.ok) throw new Error('No se pudo descargar el PDF.'); pdfBytes = new Uint8Array(await res.arrayBuffer()); }
+                    bookPdfDoc = await pdfjsLib.getDocument(pdfBytes).promise;
+                    currentBookPage = 1; renderBookPdfPage(currentBookPage);
+                } catch (error) { showToast(error.message || 'No se pudo abrir el PDF.', 'error'); }
+            } else {
+                pdfWrap.classList.add('hidden');
+                textDiv.classList.remove('hidden');
+                renderBookTextPage();
+            }
+        }
+
+        function renderBookTextPage() {
+            if (!currentBook || !currentBook.pages) return;
+            const textDiv = document.getElementById('book-text-content');
+            textDiv.innerHTML = marked.parse(currentBook.pages[currentBookPage]);
+            document.getElementById('book-page-indicator').textContent = `Página ${currentBookPage + 1} de ${currentBook.pages.length}`;
+            document.getElementById('book-prev-btn').disabled = currentBookPage === 0;
+            document.getElementById('book-next-btn').disabled = currentBookPage >= currentBook.pages.length - 1;
+            if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([textDiv]);
+        }
+
+        function renderBookPdfPage(num) {
+            if (!bookPdfDoc) return;
+            bookPdfDoc.getPage(num).then(page => {
+                const canvas = document.getElementById('book-pdf-canvas');
+                const viewport = page.getViewport({ scale: 1.35 });
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise.then(() => {
+                    document.getElementById('book-page-indicator').textContent = `Página ${num} de ${bookPdfDoc.numPages}`;
+                    document.getElementById('book-prev-btn').disabled = num <= 1;
+                    document.getElementById('book-next-btn').disabled = num >= bookPdfDoc.numPages;
+                });
+            });
+        }
+
+        function bookPrevPage() {
+            if (bookPdfDoc) {
+                if (currentBookPage > 1) { currentBookPage--; renderBookPdfPage(currentBookPage); }
+            } else if (currentBook && currentBookPage > 0) {
+                currentBookPage--;
+                renderBookTextPage();
+            }
+        }
+
+        function bookNextPage() {
+            if (bookPdfDoc) {
+                if (currentBookPage < bookPdfDoc.numPages) { currentBookPage++; renderBookPdfPage(currentBookPage); }
+            } else if (currentBook && currentBookPage < currentBook.pages.length - 1) {
+                currentBookPage++;
+                renderBookTextPage();
+            }
+        }
+
+        function closeBookModal() {
+            document.getElementById('book-modal').classList.add('hidden');
+        }
+
+        function askAIAboutBook(id) {
+            const allBooks = defaultBooks.concat(sharedBooks);
+            const book = allBooks.find(b => b.id === id);
+            if (!book) return;
+            currentBook = book;
+            navigateTo('ai-assistant');
+            const qInput = document.getElementById('ai-question');
+            qInput.value = `Explícame los temas principales de "${book.title}" con ejemplos prácticos y recomiéndame videos educativos.`;
+            qInput.focus();
+        }
+
+        // Menú de tres puntos en Modal de Libro
+        document.getElementById('book-three-dots').addEventListener('click', (e) => {
+            e.stopPropagation();
+            const actionsWrap = document.getElementById('book-modal-actions');
+            const existing = actionsWrap.querySelector('.ctx-menu');
+            if (existing) { existing.remove(); return; }
+
+            const menu = document.createElement('div');
+            menu.className = 'ctx-menu absolute top-11 right-0 bg-white border border-slate-200 rounded-xl shadow-xl z-50 w-60 overflow-hidden text-sm';
+            menu.innerHTML = `
+                <button class="w-full text-left px-4 py-2.5 hover:bg-brand-50 text-slate-700 font-medium border-b border-slate-100 flex items-center gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-brand-600"></i> Preguntar a IA sobre este libro
+                </button>
+                <button class="w-full text-left px-4 py-2.5 hover:bg-brand-50 text-slate-700 font-medium flex items-center gap-2">
+                    <i data-lucide="file-search" class="w-4 h-4 text-indigo-600"></i> Ir a página específica
+                </button>
+            `;
+            const btns = menu.querySelectorAll('button');
+            btns[0].onclick = () => {
+                menu.remove();
+                closeBookModal();
+                askAIAboutBook(currentBook.id);
+            };
+            btns[1].onclick = () => {
+                menu.remove();
+                const total = bookPdfDoc ? bookPdfDoc.numPages : (currentBook ? currentBook.pages.length : 1);
+                openJumpPageModal(total, (p) => {
+                    if (bookPdfDoc) { currentBookPage = p; renderBookPdfPage(p); }
+                    else { currentBookPage = p - 1; renderBookTextPage(); }
+                });
+            };
+            actionsWrap.appendChild(menu);
+            lucide.createIcons({ root: menu });
+            document.addEventListener('click', () => menu.remove(), { once: true });
+        });
+
+        // Modal limpio para saltar a página (reemplaza prompt())
+        function openJumpPageModal(maxPages, onConfirm) {
+            const existing = document.getElementById('jump-page-modal');
+            if (existing) existing.remove();
+
+            const modal = document.createElement('div');
+            modal.id = 'jump-page-modal';
+            modal.className = 'fixed inset-0 bg-slate-900/60 flex justify-center items-center z-[90] p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 max-w-xs w-full shadow-xl border border-slate-200 space-y-4">
+                    <h4 class="font-bold text-slate-900">Ir a página específica</h4>
+                    <p class="text-xs text-slate-500">Ingresa un número entre 1 y ${maxPages}:</p>
+                    <input type="number" id="jump-page-input" min="1" max="${maxPages}" value="1" class="w-full p-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+                    <div class="flex justify-end gap-2">
+                        <button id="jump-cancel" class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancelar</button>
+                        <button id="jump-ok" class="px-4 py-1.5 text-xs font-semibold bg-brand-600 text-white hover:bg-brand-700 rounded-lg">Ir</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            const inp = modal.querySelector('#jump-page-input');
+            inp.focus();
+            modal.querySelector('#jump-cancel').onclick = () => modal.remove();
+            modal.querySelector('#jump-ok').onclick = () => {
+                const val = parseInt(inp.value, 10);
+                if (isNaN(val) || val < 1 || val > maxPages) {
+                    showToast(`El número debe estar entre 1 y ${maxPages}.`, 'error');
+                    return;
+                }
+                onConfirm(val);
+                modal.remove();
+            };
+        }
+
+        // ==========================================
+        // CONOCIMIENTO COMPARTIDO (VIDEOS ALUMNOS)
+        // ==========================================
+        document.getElementById('conocimiento-video-upload').addEventListener('change', (e) => {
+            if (!user || user.role !== 'estudiante') {
+                showToast('Solo los estudiantes pueden subir videos en Conocimiento Compartido.', 'error');
+                e.target.value = '';
+                return;
+            }
+            const files = Array.from(e.target.files);
+            let added = 0;
+            files.forEach(f => {
+                if (!f.type.startsWith('video/')) {
+                    showToast(`"${f.name}" no es un video válido.`, 'error');
+                    return;
+                }
+                if (f.size > 100 * 1024 * 1024) {
+                    showToast(`"${f.name}" supera el límite de 100 MB.`, 'error');
+                    return;
+                }
+                sharedVideos.push({
+                    id: 'sv-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    name: f.name,
+                    author: user.name,
+                    file: f
+                });
+                added++;
+            });
+            if (added > 0) {
+                showToast(`Se publicaron ${added} video(s) en Conocimiento Compartido.`, 'success');
+                renderSharedVideos();
+            }
+            e.target.value = '';
+        });
+
+        function renderSharedVideos() {
+            const container = document.getElementById('conocimiento-shared-videos');
+            container.innerHTML = '';
+            if (!sharedVideos.length) {
+                container.innerHTML = `<div class="col-span-full text-center py-10 bg-slate-50 rounded-xl border border-slate-200 text-slate-400 text-sm">Aún no hay videos compartidos por estudiantes en esta sesión.</div>`;
+                return;
+            }
+            const isDocente = user && user.role === 'docente';
+            sharedVideos.forEach((item, idx) => {
+                if (!item.objectUrl) item.objectUrl = URL.createObjectURL(item.file);
+                const card = document.createElement('div');
+                card.className = 'bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between';
+                card.innerHTML = `
+                    <div class="bg-slate-900 aspect-video relative">
+                        <video src="${item.objectUrl}" controls preload="metadata" class="w-full h-full object-contain"></video>
+                    </div>
+                    <div class="p-3.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-slate-900 truncate" title="${item.name}">${item.name}</p>
+                            <p class="text-xs text-slate-500">Compartido por: ${item.author}</p>
+                        </div>
+                        ${isDocente ? `<button onclick="deleteSharedVideo(${idx})" class="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition shrink-0" title="Eliminar video (Docente)"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons({ root: container });
+        }
+
+        function deleteSharedVideo(idx) {
+            const removed = sharedVideos.splice(idx, 1)[0];
+            if (removed && removed.objectUrl) URL.revokeObjectURL(removed.objectUrl);
+            renderSharedVideos();
+            showToast('Video eliminado por moderación docente.', 'info');
+        }
+
+        // ==========================================
+        // PUBLICAR VIDEOS OFICIALES (SOLO DOCENTES)
+        // ==========================================
+        document.getElementById('video-upload').addEventListener('change', (e) => {
+            if (!user || user.role !== 'docente') {
+                showToast('Solo los docentes pueden publicar clases oficiales.', 'error');
+                e.target.value = '';
+                return;
+            }
+            const files = Array.from(e.target.files);
+            let added = 0;
+            files.forEach(f => {
+                if (!f.type.startsWith('video/')) return;
+                if (f.size > 100 * 1024 * 1024) {
+                    showToast(`"${f.name}" excede los 100 MB.`, 'error');
+                    return;
+                }
+                officialVideos.push({ name: f.name, author: user.name, file: f });
+                added++;
+            });
+            if (added > 0) {
+                showToast(`${added} clase(s) oficial(es) publicada(s).`, 'success');
+                renderOfficialVideos();
+            }
+            e.target.value = '';
+        });
+
+        function renderOfficialVideos() {
+            const list = document.getElementById('video-list');
+            list.innerHTML = '';
+            if (!officialVideos.length) {
+                list.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">No has publicado clases oficiales en esta sesión.</p>`;
+                return;
+            }
+            officialVideos.forEach((v, idx) => {
+                if (!v.objectUrl) v.objectUrl = URL.createObjectURL(v.file);
+                const card = document.createElement('div');
+                card.className = 'border border-slate-200 rounded-2xl p-4 bg-slate-50 space-y-3';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-sm text-slate-900 truncate">${v.name}</span>
+                        <button onclick="deleteOfficialVideo(${idx})" class="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-lg transition">Eliminar</button>
+                    </div>
+                    <video src="${v.objectUrl}" controls preload="metadata" class="w-full rounded-xl bg-black max-h-[360px]"></video>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function deleteOfficialVideo(idx) {
+            const removed = officialVideos.splice(idx, 1)[0];
+            if (removed && removed.objectUrl) URL.revokeObjectURL(removed.objectUrl);
+            renderOfficialVideos();
+            showToast('Clase eliminada.', 'info');
+        }
+
+        // ==========================================
+        // VISOR Y GESTIÓN DE ARCHIVOS (PDF, EXCEL, PPT)
+        // ==========================================
+        function getMaxFilesForRole() {
+            return user && user.role === 'docente' ? 30 : 20;
+        }
+
+        function updateFilesUploadInfo() {
+            const max = getMaxFilesForRole();
+            const el = document.getElementById('files-upload-info');
+            if (el) el.textContent = `Límite de sesión: ${userFiles.length} / ${max} archivos cargados.`;
+        }
+
+        document.getElementById('files-upload').addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            if (!files.length) return;
+
+            const max = getMaxFilesForRole();
+            if (userFiles.length + files.length > max) {
+                showToast(`Has alcanzado el límite máximo de ${max} archivos para tu rol.`, 'error');
+                e.target.value = '';
+                return;
+            }
+
+            const allowed = ['pdf', 'xls', 'xlsx', 'ppt', 'pptx'];
+            let addedCount = 0;
+
+            files.forEach(file => {
+                const ext = file.name.split('.').pop().toLowerCase();
+                if (!allowed.includes(ext)) {
+                    showToast(`Formato no soportado en "${file.name}".`, 'error');
+                    return;
+                }
+                userFiles.push(file);
+                addedCount++;
+            });
+
+            if (addedCount > 0) {
+                activeFileIndex = userFiles.length - 1;
+                showToast(`${addedCount} archivo(s) cargado(s) correctamente.`, 'success');
+                updateFilesUploadInfo();
+                renderFilesList();
+                openFileInViewer(activeFileIndex);
+                updateExamFileSelect();
+            }
+            e.target.value = '';
+        });
+
+        function renderFilesList() {
+            const wrapper = document.getElementById('files-session-wrapper');
+            const list = document.getElementById('files-list');
+            list.innerHTML = '';
+
+            if (!userFiles.length) {
+                wrapper.classList.add('hidden');
+                return;
+            }
+            wrapper.classList.remove('hidden');
+
+            userFiles.forEach((f, idx) => {
+                const isSelected = idx === activeFileIndex;
+                const card = document.createElement('div');
+                card.className = `p-3 rounded-xl border flex items-center justify-between gap-2 cursor-pointer transition ${isSelected ? 'bg-brand-50 border-brand-400 shadow-sm' : 'bg-white border-slate-200 hover:bg-slate-50'}`;
+                card.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0 flex-grow" onclick="openFileInViewer(${idx})">
+                        <i data-lucide="file-text" class="w-4 h-4 text-brand-600 shrink-0"></i>
+                        <span class="text-xs font-semibold text-slate-800 truncate" title="${f.name}">${f.name}</span>
+                    </div>
+                    <button onclick="removeSessionFile(${idx})" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg transition shrink-0" title="Eliminar archivo">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+                list.appendChild(card);
+            });
+            lucide.createIcons({ root: list });
+        }
+
+        function removeSessionFile(idx) {
+            userFiles.splice(idx, 1);
+            updateFilesUploadInfo();
+            updateExamFileSelect();
+            if (!userFiles.length) {
+                activeFileIndex = -1;
+                resetViewerUI();
+            } else {
+                activeFileIndex = Math.min(idx, userFiles.length - 1);
+                openFileInViewer(activeFileIndex);
+            }
+            renderFilesList();
+            updateIAContextPill();
+            showToast('Archivo eliminado de la sesión.', 'info');
+        }
+
+        function resetViewerUI() {
+            document.getElementById('download-file-btn').classList.add('hidden');
+            document.getElementById('file-ia-consult-container').classList.add('hidden');
+            document.getElementById('pdf-viewer-container').classList.add('hidden');
+            document.getElementById('excel-viewer').classList.add('hidden');
+            document.getElementById('ppt-viewer').classList.add('hidden');
+            document.getElementById('files-session-wrapper').classList.add('hidden');
+        }
+
+        function openFileInViewer(idx) {
+            const file = userFiles[idx];
+            if (!file) return;
+            activeFileIndex = idx;
+            renderFilesList();
+            updateIAContextPill();
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            const pdfCont = document.getElementById('pdf-viewer-container');
+            const excelCont = document.getElementById('excel-viewer');
+            const pptCont = document.getElementById('ppt-viewer');
+
+            pdfCont.classList.add('hidden');
+            excelCont.classList.add('hidden');
+            pptCont.classList.add('hidden');
+            document.getElementById('ppt-iframe-wrapper').classList.add('hidden');
+            document.getElementById('ppt-iframe').src = '';
+
+            document.getElementById('download-file-btn').classList.remove('hidden');
+            document.getElementById('file-ia-consult-container').classList.remove('hidden');
+            document.getElementById('active-file-badge').textContent = file.name;
+
+            pdfDoc = null;
+            currentPdfPage = 1;
+            activeWorkbook = null;
+
+            if (ext === 'pdf') {
+                pdfCont.classList.remove('hidden');
+                addThreeDotsToContainer(pdfCont, true);
+                const reader = new FileReader();
+                reader.onload = function() {
+                    const typed = new Uint8Array(this.result);
+                    pdfjsLib.getDocument(typed).promise.then(doc => {
+                        pdfDoc = doc;
+                        document.getElementById('pdf-total-pages').textContent = doc.numPages;
+                        renderPdfPage(1);
+                    }).catch(() => showToast('Error al abrir el PDF.', 'error'));
+                };
+                reader.readAsArrayBuffer(file);
+            } else if (ext === 'xls' || ext === 'xlsx') {
+                excelCont.classList.remove('hidden');
+                addThreeDotsToContainer(excelCont, false);
+                const reader = new FileReader();
+                reader.onload = function(ev) {
+                    try {
+                        const wb = XLSX.read(ev.target.result, { type: 'binary' });
+                        activeWorkbook = wb;
+                        const sel = document.getElementById('excel-sheet-select');
+                        sel.innerHTML = '';
+                        wb.SheetNames.forEach(name => {
+                            const opt = document.createElement('option');
+                            opt.value = name;
+                            opt.textContent = name;
+                            sel.appendChild(opt);
+                        });
+                        sel.onchange = () => renderExcelSheet(sel.value);
+                        renderExcelSheet(wb.SheetNames[0]);
+                    } catch {
+                        showToast('Error al leer la hoja de cálculo.', 'error');
+                    }
+                };
+                reader.readAsBinaryString(file);
+            } else if (ext === 'ppt' || ext === 'pptx') {
+                pptCont.classList.remove('hidden');
+            }
+        }
+
+        function renderExcelSheet(sheetName) {
+            if (!activeWorkbook) return;
+            const ws = activeWorkbook.Sheets[sheetName];
+            document.getElementById('excel-sheet-name').textContent = `Hoja activa: ${sheetName}`;
+            document.getElementById('excel-table').innerHTML = XLSX.utils.sheet_to_html(ws);
+        }
+
+        function renderPdfPage(num) {
+            if (!pdfDoc || pdfRenderInProgress) return;
+            pdfRenderInProgress = true;
+            pdfDoc.getPage(num).then(page => {
+                const canvas = document.getElementById('pdf-canvas');
+                const viewport = page.getViewport({ scale: 1.45 });
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                canvas.style.width = viewport.width + 'px';
+                canvas.style.height = viewport.height + 'px';
+
+                page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise.then(() => {
+                    pdfRenderInProgress = false;
+                    currentPdfPage = num;
+                    document.getElementById('pdf-current-page').textContent = num;
+                    document.getElementById('pdf-prev-btn').disabled = num <= 1;
+                    document.getElementById('pdf-next-btn').disabled = num >= pdfDoc.numPages;
+                });
+            }).catch(() => { pdfRenderInProgress = false; });
+        }
+
+        function pdfPrevPage() { if (pdfDoc && currentPdfPage > 1) renderPdfPage(currentPdfPage - 1); }
+        function pdfNextPage() { if (pdfDoc && currentPdfPage < pdfDoc.numPages) renderPdfPage(currentPdfPage + 1); }
+
+        function loadPptIframe() {
+            const url = document.getElementById('ppt-embed-url').value.trim();
+            if (!url) { showToast('Ingresa la URL de inserción de Google Slides.', 'warning'); return; }
+            document.getElementById('ppt-iframe').src = url;
+            document.getElementById('ppt-iframe-wrapper').classList.remove('hidden');
+        }
+
+        function downloadCurrentFile() {
+            const file = userFiles[activeFileIndex];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = file.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function addThreeDotsToContainer(container, isPdf) {
+            const old = container.querySelector('.viewer-three-dots-wrap');
+            if (old) old.remove();
+
+            const wrap = document.createElement('div');
+            wrap.className = 'viewer-three-dots-wrap absolute top-4 right-4 z-30';
+            wrap.innerHTML = `
+                <button class="p-2 bg-white border border-slate-200 rounded-xl shadow-sm text-slate-700 hover:bg-slate-100 transition" title="Opciones IA del archivo">
+                    <i data-lucide="more-vertical" class="w-5 h-5"></i>
+                </button>
+            `;
+            const btn = wrap.querySelector('button');
+            btn.onclick = (e) => {
+                e.stopPropagation();
+                const oldMenu = wrap.querySelector('.ctx-menu');
+                if (oldMenu) { oldMenu.remove(); return; }
+
+                const menu = document.createElement('div');
+                menu.className = 'ctx-menu absolute right-0 mt-2 w-60 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden text-sm';
+                menu.innerHTML = `
+                    <button class="w-full text-left px-4 py-2.5 hover:bg-brand-50 text-slate-700 font-medium border-b border-slate-100 flex items-center gap-2">
+                        <i data-lucide="sparkles" class="w-4 h-4 text-brand-600"></i> Consultar IA sobre este archivo
+                    </button>
+                    ${isPdf ? `<button class="w-full text-left px-4 py-2.5 hover:bg-brand-50 text-slate-700 font-medium flex items-center gap-2">
+                        <i data-lucide="file-search" class="w-4 h-4 text-indigo-600"></i> Saltar a página del PDF
+                    </button>` : ''}
+                `;
+                const items = menu.querySelectorAll('button');
+                items[0].onclick = () => {
+                    menu.remove();
+                    const file = userFiles[activeFileIndex];
+                    navigateTo('ai-assistant');
+                    const q = document.getElementById('ai-question');
+                    q.value = `Analiza el archivo "${file.name}", dame un resumen estructurado y videos recomendados.`;
+                    q.focus();
+                };
+                if (isPdf && items[1]) {
+                    items[1].onclick = () => {
+                        menu.remove();
+                        if (!pdfDoc) return;
+                        openJumpPageModal(pdfDoc.numPages, (p) => renderPdfPage(p));
+                    };
+                }
+                wrap.appendChild(menu);
+                lucide.createIcons({ root: menu });
+                document.addEventListener('click', () => menu.remove(), { once: true });
+            };
+            container.appendChild(wrap);
+            lucide.createIcons({ root: wrap });
+        }
+
+        function handleFileIAConsult() {
+            const q = document.getElementById('file-ia-input').value.trim();
+            const file = userFiles[activeFileIndex];
+            if (!file) { showToast('Carga un archivo primero.', 'warning'); return; }
+            if (!q) { showToast('Escribe tu pregunta sobre el archivo.', 'warning'); return; }
+
+            navigateTo('ai-assistant');
+            document.getElementById('ai-question').value = `Sobre el archivo "${file.name}": ${q}`;
+            executeAIConsult();
+        }
+
+        // ==========================================
+        // CATÁLOGO DE VIDEOS YOUTUBE REALES + REPRODUCTOR INTEGRADO EN PÁGINA
+        // ==========================================
+        const curatedYouTubeVideos = [
+            // Cálculo y Derivadas
+            { id: 'aVNa-J8iB5I', title: 'REGLAS DE DERIVACIÓN - Repaso en 7 minutos con ejemplos', channel: 'IngE Darwin', duration: '7:44', tags: ['calculo', 'derivada', 'derivadas', 'limite', 'matematica', 'matematicas', 'funcion'] },
+            { id: 'Ll_qHUG6OWs', title: '¿QUÉ ES EL CÁLCULO DIFERENCIAL? Súper fácil - Para principiantes', channel: 'Daniel Carreón', duration: '2:49', tags: ['calculo', 'derivada', 'diferencial', 'matematica', 'matematicas'] },
+            { id: 'U7onW7mMzLM', title: 'Derivada de una función usando la definición | Ejemplo 1', channel: 'Matemáticas profe Alex', duration: '7:58', tags: ['derivada', 'limite', 'calculo', 'matematica', 'matematicas'] },
+            { id: 'pIfi4lML6HY', title: 'Repaso de Límite, Derivada e Integral con funciones', channel: 'IngE Darwin', duration: '2:52', tags: ['limite', 'derivada', 'integral', 'calculo', 'matematica'] },
+            { id: 'uxs_GWvqfP0', title: 'Derivada por método de incrementos (Definición con límite)', channel: 'MateFacil', duration: '3:25', tags: ['derivada', 'incrementos', 'limite', 'calculo'] },
+
+            // Ciencia de Datos y Estadística
+            { id: 'jMC1p_CV170', title: '¿Qué es la estadística? Introducción al análisis de datos', channel: 'numiqo - Español', duration: '19:46', tags: ['datos', 'estadistica', 'analisis', 'ciencia', 'media', 'excel'] },
+            { id: 'IWzTtTqbQQo', title: '¿Qué es la CIENCIA DE DATOS? | Lección 1 del curso', channel: 'Codificando Bits', duration: '11:39', tags: ['datos', 'ciencia', 'data', 'analisis', 'python'] },
+            { id: 'UWKQca26LLo', title: 'Aprende Ciencia de datos - Curso completo para principiantes', channel: 'A2 Capacitación: Excel', duration: '2:06:19', tags: ['datos', 'ciencia', 'excel', 'estadistica', 'analisis'] },
+
+            // Probabilidad y Bayes
+            { id: 'bDfCURXoKkU', title: 'Teorema de Bayes | Introducción y explicación clara', channel: 'Matemáticas profe Alex', duration: '33:18', tags: ['probabilidad', 'bayes', 'estadistica', 'condicional', 'matematica'] },
+            { id: 'Fi6G48j0IZ4', title: 'Cómo entender el Teorema de Bayes en minutos', channel: 'Academia Internet', duration: '5:24', tags: ['probabilidad', 'bayes', 'estadistica'] },
+            { id: 'n11NDXIIcLI', title: 'PROBABILIDAD CONDICIONADA. TEOREMA DE BAYES. Ejercicios', channel: 'Matemáticas con Juan', duration: '8:56', tags: ['probabilidad', 'bayes', 'ejercicios', 'estadistica'] },
+
+            // Historia de México
+            { id: '1AV88Wa9ooM', title: 'La INDEPENDENCIA de MÉXICO en 10 minutos', channel: 'Memorias de Pez', duration: '10:35', tags: ['historia', 'mexico', 'independencia', 'hidalgo', 'morelos', 'civica'] },
+            { id: 'OUasDvbbIZg', title: 'La Independencia de México 1810-1821 - Resumen completo', channel: 'Exfors Historia', duration: '9:32', tags: ['historia', 'mexico', 'independencia', 'reforma'] },
+            { id: 'MSTRh6kkQe4', title: 'Movimiento de independencia de la Nueva España (1810 - 1821)', channel: 'De Volada', duration: '17:11', tags: ['historia', 'mexico', 'nueva espana', 'independencia'] }
+        ];
+
+        function normalizeText(str) {
+            return str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function getRecommendedYouTubeVideos(queryText) {
+            const norm = normalizeText(queryText);
+            const words = norm.split(/\W+/).filter(w => w.length > 3);
+
+            const scored = curatedYouTubeVideos.map(v => {
+                let score = 0;
+                words.forEach(w => {
+                    if (v.tags.some(t => t.includes(w) || w.includes(t))) score += 3;
+                    if (normalizeText(v.title).includes(w)) score += 2;
+                });
+                return { video: v, score };
+            });
+
+            scored.sort((a, b) => b.score - a.score);
+            const top = scored.filter(s => s.score > 0).map(s => s.video);
+
+            return top.length >= 5
+                ? top.slice(0, 5)
+                : [...top, ...curatedYouTubeVideos.filter(v => !top.includes(v))].slice(0, 5);
+        }
+
+        // Convierte enlaces habituales de YouTube o un ID en un ID de video válido.
+        function extractYouTubeId(input) {
+            if (!input || typeof input !== 'string') return null;
+
+            const value = input.trim();
+
+            // También permite pegar directamente el ID de 11 caracteres.
+            if (/^[a-zA-Z0-9_-]{11}$/.test(value)) return value;
+
+            try {
+                const url = new URL(value.includes('://') ? value : `https://${value}`);
+                const host = url.hostname.toLowerCase().replace(/^www\./, '').replace(/^m\./, '');
+
+                if (host === 'youtu.be') {
+                    const id = url.pathname.split('/').filter(Boolean)[0];
+                    return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+                }
+
+                if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
+                    const fromQuery = url.searchParams.get('v');
+                    if (fromQuery && /^[a-zA-Z0-9_-]{11}$/.test(fromQuery)) return fromQuery;
+
+                    const parts = url.pathname.split('/').filter(Boolean);
+                    const markerIndex = parts.findIndex(part =>
+                        ['embed', 'shorts', 'live', 'v'].includes(part.toLowerCase())
+                    );
+
+                    if (markerIndex !== -1) {
+                        const id = parts[markerIndex + 1];
+                        return id && /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
+                    }
+                }
+            } catch (error) {
+                // Enlace mal formado: se muestra un aviso al usuario.
+            }
+
+            return null;
+        }
+
+        function playDirectYouTubeInput() {
+            const input = document.getElementById('direct-yt-url');
+            const raw = input ? input.value : '';
+            const videoId = extractYouTubeId(raw);
+
+            if (!videoId) {
+                showToast('Enlace no válido. Pega un enlace de YouTube o un ID de 11 caracteres.', 'warning');
+                return;
+            }
+
+            playYouTubeInPage(videoId, 'Video de YouTube', 'Reproducción directa');
+        }
+
+        function playYouTubeInPage(videoId, title = 'Video Educativo', channel = '') {
+            // Validación adicional para impedir que se inserten URLs arbitrarias en el iframe.
+            if (!/^[a-zA-Z0-9_-]{11}$/.test(String(videoId))) {
+                showToast('No se pudo identificar el video de YouTube.', 'error');
+                return;
+            }
+
+            const modal = document.getElementById('youtube-player-modal');
+            const iframe = document.getElementById('yt-modal-iframe');
+            const titleElement = document.getElementById('yt-modal-title');
+            const channelElement = document.getElementById('yt-modal-channel');
+            const externalLink = document.getElementById('yt-modal-external-link');
+
+            if (!modal || !iframe) {
+                showToast('No se encontró el reproductor de video.', 'error');
+                return;
+            }
+
+            titleElement.textContent = title || 'Video Educativo';
+            channelElement.textContent = channel ? `Canal: ${channel}` : 'Video Educativo';
+            externalLink.href = `https://www.youtube.com/watch?v=${videoId}`;
+
+            // Se usa el dominio oficial de inserción de YouTube.
+            // El parámetro playsinline mejora la reproducción en móviles.
+            iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&playsinline=1&rel=0`;
+
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+            lucide.createIcons({ root: modal });
+        }
+
+        function closeYouTubeModal() {
+            const modal = document.getElementById('youtube-player-modal');
+            const iframe = document.getElementById('yt-modal-iframe');
+
+            // Vaciar src detiene el video y el audio al cerrar el reproductor.
+            if (iframe) iframe.src = 'about:blank';
+            if (modal) modal.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        // Permite cerrar el reproductor con Escape o al pulsar el fondo oscuro.
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') closeYouTubeModal();
+        });
+
+        document.getElementById('youtube-player-modal')?.addEventListener('click', (event) => {
+            if (event.target.id === 'youtube-player-modal') closeYouTubeModal();
+        });
+
+        // ==========================================
+        // ASISTENTE PERSONAL IA (CONECTADO CON GEMINI API)
+        // ==========================================
+        function updateIAContextPill() {
+            const pill = document.getElementById('ia-context-pill');
+            if (!pill) return;
+            const activeFile = userFiles[activeFileIndex];
+            if (activeFile) {
+                pill.textContent = `Archivo activo: ${activeFile.name}`;
+                pill.className = 'text-xs font-semibold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200';
+            } else if (currentBook) {
+                pill.textContent = `Libro activo: ${currentBook.title}`;
+                pill.className = 'text-xs font-semibold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200';
+            } else {
+                pill.textContent = 'Sin archivo seleccionado';
+                pill.className = 'text-xs font-semibold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 border border-slate-200';
+            }
+        }
+
+        document.getElementById('ai-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            executeAIConsult();
+        });
+
+        async function executeAIConsult() {
+            const question = document.getElementById('ai-question').value.trim();
+            const allowGeneral = document.getElementById('ia-general-mode').checked;
+            const responseArea = document.getElementById('ia-response');
+            const submitBtn = document.getElementById('ask-ia-btn');
+
+            if (!question) {
+                showToast('Escribe una pregunta para el asistente.', 'warning');
+                return;
+            }
+
+            const activeFile = userFiles[activeFileIndex];
+            if (!activeFile && !currentBook && !allowGeneral) {
+                responseArea.innerHTML = `
+                    <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm space-y-2">
+                        <p class="font-bold">No hay ningún archivo ni libro seleccionado.</p>
+                        <p>Carga un documento en <strong>Visor de Archivos</strong>, abre un libro en <strong>Biblioteca</strong> o activa la casilla <em>"Permitir consulta libre sin archivo cargado"</em>.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-70');
+            responseArea.innerHTML = `
+                <div class="flex items-center gap-2.5 text-brand-600 font-medium py-4">
+                    <i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>
+                    <span>Analizando contenido real con Gemini IA y preparando videos reproducibles...</span>
+                </div>
+            `;
+            lucide.createIcons({ root: responseArea });
+
+            // Extraer texto real del archivo o libro si existe
+            let extractedContent = "";
+            let sourceName = "Consulta académica general";
+
+            if (activeFile) {
+                sourceName = activeFile.name;
+                extractedContent = await extractTextFromFile(activeFile);
+            } else if (currentBook) {
+                sourceName = currentBook.title;
+                if (currentBook.file) {
+                    extractedContent = await extractTextFromFile(currentBook.file);
+                } else if (currentBook.downloadUrl) {
+                    const pdfResponse = await fetch(currentBook.downloadUrl); const pdfBlob = await pdfResponse.blob();
+                    extractedContent = await extractTextFromFile(new File([pdfBlob], currentBook.title + '.pdf', {type:'application/pdf'}));
+                } else if (currentBook.pages) {
+                    extractedContent = currentBook.pages.join("\n\n");
+                }
+            }
+
+            const promptToGemini = extractedContent
+                ? `Material de referencia ("${sourceName}"):\n"""\n${extractedContent}\n"""\n\nPregunta del usuario: ${question}\n\nResponde de manera clara, estructurada con encabezados y listas en Markdown, incluye fórmulas en LaTeX ($...$ o $$...$$) si el tema lo requiere y ejemplos prácticos.`
+                : `Pregunta académica del usuario: ${question}\n\nResponde de manera clara, pedagógica y estructurada con Markdown y fórmulas LaTeX ($...$ o $$...$$) cuando corresponda.`;
+
+            let aiMarkdown = '';
+            try { aiMarkdown = await callGeminiAPI(promptToGemini); } catch (error) { showToast(`Gemini: ${error.message}`, 'error'); }
+
+            // Respaldo inteligente en caso de estar sin conexión a la API
+            if (!aiMarkdown) {
+                responseArea.innerHTML = `<div class="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm">No se recibió una respuesta de Gemini. Revisa la configuración del servidor y vuelve a intentarlo.</div>`;
+                submitBtn.disabled = false; submitBtn.classList.remove('opacity-70');
+                return;
+            }
+
+            const searchContext = `${question} ${sourceName}`;
+            const recommendedVideos = getRecommendedYouTubeVideos(searchContext);
+            const encodedQ = encodeURIComponent(question);
+
+            const videoCardsHTML = recommendedVideos.map((v, idx) => {
+                const safeTitle = v.title.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                const safeChannel = v.channel.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                return `
+                <button type="button" data-video-id="${v.id}" data-video-title="${safeTitle}" data-video-channel="${safeChannel}"
+                     class="group text-left cursor-pointer bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md hover:border-brand-400 transition flex flex-col">
+                    <div class="relative aspect-video bg-slate-900 overflow-hidden w-full">
+                        <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="${safeTitle}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+                        <div class="absolute inset-0 bg-black/30 group-hover:bg-black/15 transition flex items-center justify-center">
+                            <div class="w-11 h-11 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition">
+                                <i data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>
+                            </div>
+                        </div>
+                        <span class="absolute bottom-2 right-2 bg-black/80 text-white text-[10px] font-semibold px-1.5 py-0.5 rounded">${v.duration}</span>
+                    </div>
+                    <div class="p-3 flex-grow flex flex-col justify-between w-full">
+                        <p class="text-xs font-bold text-slate-900 line-clamp-2 group-hover:text-brand-600 transition">${idx + 1}. ${safeTitle}</p>
+                        <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                            <span class="truncate">${safeChannel}</span>
+                            <span class="text-brand-600 font-semibold shrink-0">Ver aquí</span>
+                        </div>
+                    </div>
+                </button>`;
+            }).join('');
+
+            responseArea.innerHTML = `
+                <div class="prose max-w-none">
+                    ${marked.parse(aiMarkdown)}
+                </div>
+                <div class="mt-4 pt-4 border-t border-slate-200 space-y-2">
+                    <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Bibliografía Digital Relacionada</p>
+                    <ul class="list-disc ml-5 text-sm text-brand-700 space-y-1">
+                        <li><a href="https://openlibrary.org/search?q=${encodedQ}" target="_blank" rel="noopener noreferrer" class="hover:underline">Open Library: Textos de consulta sobre "${question}"</a></li>
+                        <li><a href="https://scholar.google.com/scholar?q=${encodedQ}" target="_blank" rel="noopener noreferrer" class="hover:underline">Google Académico: Artículos y guías de "${question}"</a></li>
+                    </ul>
+                </div>
+                <div class="mt-5 pt-4 border-t border-slate-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                            <i data-lucide="youtube" class="w-4 h-4 text-rose-600"></i> Videos Recomendados (Haz clic para reproducir aquí mismo)
+                        </span>
+                        <span class="text-[11px] text-slate-500">5 videos seleccionados</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${videoCardsHTML}
+                    </div>
+                </div>
+            `;
+
+            lucide.createIcons({ root: responseArea });
+
+            // Cada tarjeta abre el mismo reproductor integrado en la página.
+            responseArea.querySelectorAll('[data-video-id]').forEach(card => {
+                card.addEventListener('click', () => {
+                    playYouTubeInPage(
+                        card.dataset.videoId,
+                        card.dataset.videoTitle,
+                        card.dataset.videoChannel
+                    );
+                });
+            });
+
+            if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([responseArea]);
+
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-70');
+        }
+
+        function clearIaResponse() {
+            const q = document.getElementById('ai-question');
+            if (q) q.value = '';
+            const resp = document.getElementById('ia-response');
+            if (resp) {
+                resp.innerHTML = `<span class="text-slate-400 italic text-sm">La respuesta estructurada, los enlaces bibliográficos y los videos reproducibles aparecerán aquí...</span>`;
+            }
+        }
+
+        // ==========================================
+        // GENERADOR DE EXÁMENES IA (CONECTADO CON GEMINI API)
+        // ==========================================
+        function updateExamFileSelect() {
+            const sel = document.getElementById('exam-file-select');
+            if (!sel) return;
+            sel.innerHTML = '';
+
+            const allSources = [];
+            userFiles.forEach((f, idx) => allSources.push({ label: `[Archivo] ${f.name}`, value: `file:${idx}` }));
+            defaultBooks.concat(sharedBooks).forEach(b => allSources.push({ label: `[Libro] ${b.title}`, value: `book:${b.id}` }));
+
+            if (!allSources.length) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'Sin fuentes disponibles';
+                sel.appendChild(opt);
+                return;
+            }
+
+            allSources.forEach(src => {
+                const opt = document.createElement('option');
+                opt.value = src.value;
+                opt.textContent = src.label;
+                sel.appendChild(opt);
+            });
+        }
+
+        document.getElementById('generate-exam-btn').addEventListener('click', async () => {
+            const sourceVal = document.getElementById('exam-file-select').value;
+            const topic = document.getElementById('exam-topic').value.trim();
+            const count = parseInt(document.getElementById('exam-questions').value, 10);
+            const includeAnswers = document.getElementById('exam-include-answers').checked;
+            const resultDiv = document.getElementById('exam-result');
+            const genBtn = document.getElementById('generate-exam-btn');
+
+            if (!sourceVal) { showToast('Selecciona un archivo o libro fuente.', 'warning'); return; }
+            if (!topic) { showToast('Escribe el tema del examen.', 'warning'); return; }
+            if (isNaN(count) || count < 1 || count > 50) { showToast('El número de preguntas debe ser entre 1 y 50.', 'error'); return; }
+
+            genBtn.disabled = true;
+            genBtn.classList.add('opacity-70');
+            resultDiv.innerHTML = `
+                <div class="flex items-center gap-2 text-indigo-700 font-medium">
+                    <i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i>
+                    <span>Generando examen de ${count} preguntas sobre "${topic}" con Gemini IA...</span>
+                </div>
+            `;
+            lucide.createIcons({ root: resultDiv });
+
+            let sourceTitle = sourceVal;
+            let sourceContext = "";
+
+            if (sourceVal.startsWith('file:')) {
+                const fIdx = parseInt(sourceVal.split(':')[1], 10);
+                const f = userFiles[fIdx];
+                if (f) {
+                    sourceTitle = f.name;
+                    sourceContext = await extractTextFromFile(f);
+                }
+            } else if (sourceVal.startsWith('book:')) {
+                const bId = sourceVal.split(':')[1];
+                const b = defaultBooks.concat(sharedBooks).find(item => item.id === bId);
+                if (b) {
+                    sourceTitle = b.title;
+                    if (b.file) sourceContext = await extractTextFromFile(b.file);
+                    else if (b.downloadUrl) { const pdfResponse = await fetch(b.downloadUrl); const pdfBlob = await pdfResponse.blob(); sourceContext = await extractTextFromFile(new File([pdfBlob], b.title + '.pdf', {type:'application/pdf'})); }
+                    else if (b.pages) sourceContext = b.pages.join("\n\n");
+                }
+            }
+
+            const examPrompt = `Genera un examen académico formal en español sobre el tema "${topic}", basado en la fuente "${sourceTitle}".
+${sourceContext ? `Contenido de referencia:\n"""\n${sourceContext}\n"""` : ''}
+Instrucciones estrictas:
+- Elabora exactamente ${count} preguntas numeradas del 1 al ${count}, combinando opción múltiple (incisos a, b, c, d) y preguntas de desarrollo o resolución.
+- Usa formato Markdown limpio y LaTeX ($...$) para fórmulas matemáticas.
+- ${includeAnswers ? 'Al final, incluye una sección titulada "### Clave de Respuestas" con la respuesta correcta y breve justificación para cada pregunta.' : 'No incluyas las respuestas.'}`;
+
+            let examMarkdown = '';
+            try { examMarkdown = await callGeminiAPI(examPrompt, "Eres un docente especialista en evaluación académica institucional. Redacta exámenes claros, rigurosos y bien estructurados."); } catch (error) { showToast(`Gemini: ${error.message}`, 'error'); }
+
+            if (!examMarkdown) {
+                resultDiv.innerHTML = `<p class="text-rose-700">No se pudo generar el examen con Gemini. Comprueba la API key del servidor y vuelve a intentarlo.</p>`;
+                genBtn.disabled = false; genBtn.classList.remove('opacity-70');
+                return;
+            }
+
+            resultDiv.innerHTML = marked.parse(examMarkdown);
+            if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([resultDiv]);
+            genBtn.disabled = false;
+            genBtn.classList.remove('opacity-70');
+            showToast('Examen generado correctamente.', 'success');
+        });
+
+        // Inicializar catálogos base
+        renderBibliotecaBooks();
+        updateExamFileSelect();
+        loadSharedBooks();
+    </script>
+</body>
+</html>
