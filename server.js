@@ -31,6 +31,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const geminiLimiter = rateLimit({ windowMs: 60_000, limit: 12, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Demasiadas consultas seguidas. Espera un minuto e inténtalo de nuevo.' } });
 const uploadLimiter = rateLimit({ windowMs: 60_000, limit: 8, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Se alcanzó el límite temporal de publicaciones. Intenta más tarde.' } });
+const youtubeLimiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Se alcanzó el límite temporal de búsquedas de videos. Intenta más tarde.' } });
 
 async function readBooks() {
   try { return JSON.parse(await fs.readFile(DB_FILE, 'utf8')); }
@@ -156,6 +157,74 @@ app.post('/api/grades', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+
+// Busca videos reales y reproducibles en español mediante YouTube Data API v3.
+// La API key solo se utiliza en el servidor y nunca se envía al navegador.
+app.get('/api/youtube/search', youtubeLimiter, async (req, res) => {
+  try {
+    const apiKey = process.env.YOUTUBE_API_KEY;
+    if (!apiKey) {
+      return res.status(503).json({
+        error: 'Falta configurar YOUTUBE_API_KEY en el archivo .env del servidor.'
+      });
+    }
+
+    const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    if (!query) return res.status(400).json({ error: 'Escribe el tema que deseas buscar.' });
+    if (query.length > 300) return res.status(400).json({ error: 'El tema de búsqueda es demasiado largo.' });
+
+    const params = new URLSearchParams({
+      part: 'snippet',
+      q: query,
+      type: 'video',
+      maxResults: '5',
+      order: 'relevance',
+      relevanceLanguage: 'es',
+      regionCode: 'MX',
+      safeSearch: 'moderate',
+      videoEmbeddable: 'true',
+      key: apiKey
+    });
+
+    const ytResponse = await fetch(`https://www.googleapis.com/youtube/v3/search?${params}`);
+    const ytData = await ytResponse.json().catch(() => ({}));
+
+    if (!ytResponse.ok) {
+      const apiMessage = ytData?.error?.message || 'YouTube no pudo completar la búsqueda.';
+      console.error('YouTube Data API error:', ytResponse.status, apiMessage);
+      return res.status(502).json({ error: 'No se pudieron obtener videos de YouTube. Verifica la API key, la API Data v3 y la cuota disponible.' });
+    }
+
+    const videos = (ytData.items || [])
+      .filter(item => item?.id?.kind === 'youtube#video' && /^[a-zA-Z0-9_-]{11}$/.test(item.id.videoId || ''))
+      .map(item => {
+        const snippet = item.snippet || {};
+        const thumbnails = snippet.thumbnails || {};
+        const thumbnail =
+          thumbnails.maxres?.url ||
+          thumbnails.standard?.url ||
+          thumbnails.high?.url ||
+          thumbnails.medium?.url ||
+          thumbnails.default?.url ||
+          `https://i.ytimg.com/vi/${item.id.videoId}/hqdefault.jpg`;
+
+        return {
+          id: item.id.videoId,
+          title: String(snippet.title || 'Video de YouTube').slice(0, 300),
+          channel: String(snippet.channelTitle || 'Canal de YouTube').slice(0, 150),
+          thumbnail,
+          publishedAt: snippet.publishedAt || null
+        };
+      });
+
+    res.set('Cache-Control', 'no-store');
+    res.json({ videos });
+  } catch (error) {
+    console.error('YouTube search error:', error);
+    res.status(502).json({ error: 'No fue posible consultar YouTube en este momento.' });
+  }
+});
+
 app.post('/api/gemini', geminiLimiter, async (req, res) => {
   try {
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
@@ -194,4 +263,5 @@ app.use((err, _req, res, _next) => {
 app.listen(PORT, () => {
   console.log(`Aula Inteligente disponible en http://localhost:${PORT}`);
   console.log(`Gemini: ${process.env.GEMINI_API_KEY ? `configurado (${MODEL})` : 'FALTA GEMINI_API_KEY en .env'}`);
+  console.log(`YouTube Data API: ${process.env.YOUTUBE_API_KEY ? 'configurada' : 'FALTA YOUTUBE_API_KEY en .env'}`);
 });
