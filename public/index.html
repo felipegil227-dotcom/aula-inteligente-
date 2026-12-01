@@ -3,7 +3,7 @@
 <html lang="es" class="scroll-smooth">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
     <title>Aula Inteligente | Plataforma Educativa Institucional</title>
 
     <!-- Tailwind CSS -->
@@ -130,13 +130,44 @@
             overflow-x: auto;
             overflow-y: hidden;
         }
-        #book-pdf-wrapper { min-width: 0; }
-        #book-pdf-canvas {
+        #book-pdf-wrapper { min-width: 0; width: 100%; }
+        #book-pdf-canvas, #pdf-canvas {
             display: block;
-            width: auto;
             max-width: 100%;
             height: auto;
             object-fit: contain;
+            touch-action: pan-x pan-y;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .pdf-canvas-scroll {
+            width: 100%;
+            min-width: 0;
+            overflow: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            touch-action: pan-x pan-y;
+        }
+        .pdf-zoom-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: .45rem;
+        }
+        .pdf-zoom-toolbar button {
+            padding: .5rem .75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: .65rem;
+            background: white;
+            color: #334155;
+            font-size: .8rem;
+            font-weight: 600;
+        }
+        .pdf-zoom-toolbar button:active { background: #dbeafe; }
+        @media (max-width: 480px) {
+            .pdf-zoom-toolbar { gap: .35rem; }
+            .pdf-zoom-toolbar button { padding: .5rem .6rem; font-size: .75rem; }
         }
         .book-modal-footer button {
             min-width: 0;
@@ -588,7 +619,13 @@
                 </div>
 
                 <!-- VISOR PDF CON PAGINACIÓN Y TRES PUNTOS -->
-                <div id="pdf-viewer-container" class="hidden relative border border-slate-200 rounded-2xl p-4 bg-slate-100 space-y-4">
+                <div id="pdf-viewer-container" class="hidden relative border border-slate-200 rounded-2xl p-3 sm:p-4 bg-slate-100 space-y-4">
+                    <div class="pdf-zoom-toolbar bg-white p-2 rounded-xl border border-slate-200 shadow-sm" aria-label="Controles de zoom del PDF">
+                        <button type="button" onclick="changePdfZoom(-0.15)" aria-label="Reducir zoom">− Zoom</button>
+                        <button type="button" onclick="changePdfZoom(0.15)" aria-label="Aumentar zoom">+ Zoom</button>
+                        <button type="button" onclick="fitPdfToScreen()">Ajustar a pantalla</button>
+                        <span id="pdf-zoom-label" class="text-xs text-slate-500 font-semibold px-1">100%</span>
+                    </div>
                     <div class="flex flex-wrap justify-between items-center gap-3 bg-white p-3 rounded-xl shadow-sm border border-slate-200 pr-12">
                         <button onclick="pdfPrevPage()" id="pdf-prev-btn" class="bg-brand-600 hover:bg-brand-700 disabled:opacity-40 text-white text-sm font-medium px-4 py-2 rounded-lg transition flex items-center gap-1.5">
                             <i data-lucide="chevron-left" class="w-4 h-4"></i> Anterior
@@ -600,8 +637,8 @@
                             Siguiente <i data-lucide="chevron-right" class="w-4 h-4"></i>
                         </button>
                     </div>
-                    <div class="overflow-auto flex justify-center py-2">
-                        <canvas id="pdf-canvas" class="shadow-md rounded-lg border border-slate-300 bg-white max-w-none h-auto" style="max-width:none;"></canvas>
+                    <div id="pdf-canvas-scroll" class="pdf-canvas-scroll flex justify-center py-2">
+                        <canvas id="pdf-canvas" class="shadow-md rounded-lg border border-slate-300 bg-white"></canvas>
                     </div>
                 </div>
 
@@ -768,8 +805,16 @@
 
             <div id="book-content-area" class="book-content-area px-3 py-3 sm:p-6 overflow-auto flex-grow bg-white min-w-0 w-full">
                 <div id="book-text-content" class="prose book-text-content max-w-none text-slate-700 leading-relaxed"></div>
-                <div id="book-pdf-wrapper" class="hidden w-full min-w-0 flex justify-center">
-                    <canvas id="book-pdf-canvas" class="shadow-md border border-slate-300 rounded-lg block"></canvas>
+                <div id="book-pdf-wrapper" class="hidden w-full min-w-0">
+                    <div class="pdf-zoom-toolbar sticky top-0 z-10 bg-slate-50 p-2 mb-3 rounded-xl border border-slate-200" aria-label="Controles de zoom del libro PDF">
+                        <button type="button" onclick="changeBookPdfZoom(-0.15)" aria-label="Reducir zoom">− Zoom</button>
+                        <button type="button" onclick="changeBookPdfZoom(0.15)" aria-label="Aumentar zoom">+ Zoom</button>
+                        <button type="button" onclick="fitBookPdfToScreen()">Ajustar a pantalla</button>
+                        <span id="book-pdf-zoom-label" class="text-xs text-slate-500 font-semibold px-1">Ajustado</span>
+                    </div>
+                    <div id="book-pdf-canvas-scroll" class="pdf-canvas-scroll flex justify-center py-2">
+                        <canvas id="book-pdf-canvas" class="shadow-md border border-slate-300 rounded-lg block"></canvas>
+                    </div>
                 </div>
             </div>
 
@@ -899,12 +944,21 @@
         let pdfDoc = null;
         let currentPdfPage = 1;
         let pdfRenderInProgress = false;
+        let pdfRenderTask = null;
+        let pdfZoom = 1;
+        let pdfFitScale = 1;
+        let pdfPinchStartDistance = 0;
+        let pdfPinchStartZoom = 1;
         let activeWorkbook = null;
 
         // Estado Libro activo en Modal
         let currentBook = null;
         let currentBookPage = 0;
         let bookPdfDoc = null;
+        let bookPdfZoom = 1;
+        let bookPdfFitScale = 1;
+        let bookPdfPinchStartDistance = 0;
+        let bookPdfPinchStartZoom = 1;
 
         // ==========================================
         // NOTIFICACIONES TOAST (SIN ALERT/PROMPT)
@@ -1368,6 +1422,8 @@
             if (book.file || book.downloadUrl) {
                 textDiv.classList.add('hidden');
                 pdfWrap.classList.remove('hidden');
+                bookPdfZoom = 1;
+                bindBookPdfPinch();
                 try {
                     let pdfBytes;
                     if (book.file) pdfBytes = new Uint8Array(await book.file.arrayBuffer());
@@ -1408,45 +1464,82 @@
                 if (renderToken !== bookPdfRenderToken) return;
 
                 const canvas = document.getElementById('book-pdf-canvas');
-                const wrapper = document.getElementById('book-pdf-wrapper');
                 const contentArea = document.getElementById('book-content-area');
                 const baseViewport = page.getViewport({ scale: 1 });
-
-                // El ancho disponible se mide dentro del modal, no respecto al ancho del PDF original.
-                const availableWidth = Math.max(220, contentArea.clientWidth - 8);
-                const fitScale = Math.min(1.35, availableWidth / baseViewport.width);
-                const viewport = page.getViewport({ scale: fitScale });
+                const availableWidth = Math.max(180, contentArea.clientWidth - 28);
+                bookPdfFitScale = availableWidth / baseViewport.width;
+                const viewport = page.getViewport({ scale: bookPdfFitScale * bookPdfZoom });
                 const outputScale = Math.min(window.devicePixelRatio || 1, 2);
 
                 if (bookPdfRenderTask) {
                     try { bookPdfRenderTask.cancel(); } catch (_) {}
                 }
 
-                canvas.width = Math.floor(viewport.width * outputScale);
-                canvas.height = Math.floor(viewport.height * outputScale);
+                canvas.width = Math.max(1, Math.floor(viewport.width * outputScale));
+                canvas.height = Math.max(1, Math.floor(viewport.height * outputScale));
                 canvas.style.width = `${viewport.width}px`;
                 canvas.style.height = `${viewport.height}px`;
-                canvas.style.maxWidth = '100%';
+                canvas.style.maxWidth = 'none';
 
                 const context = canvas.getContext('2d');
-                const renderContext = {
+                bookPdfRenderTask = page.render({
                     canvasContext: context,
                     viewport,
-                    transform: outputScale !== 1
-                        ? [outputScale, 0, 0, outputScale, 0, 0]
-                        : null
-                };
+                    transform: outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null
+                });
 
-                bookPdfRenderTask = page.render(renderContext);
                 bookPdfRenderTask.promise.then(() => {
                     if (renderToken !== bookPdfRenderToken) return;
                     document.getElementById('book-page-indicator').textContent = `Página ${num} de ${bookPdfDoc.numPages}`;
                     document.getElementById('book-prev-btn').disabled = num <= 1;
                     document.getElementById('book-next-btn').disabled = num >= bookPdfDoc.numPages;
+                    const label = document.getElementById('book-pdf-zoom-label');
+                    if (label) label.textContent = `${Math.round(bookPdfZoom * 100)}%`;
                 }).catch(error => {
                     if (error && error.name !== 'RenderingCancelledException') console.error('Error al dibujar página del libro:', error);
                 });
             }).catch(error => console.error('No se pudo obtener la página del libro:', error));
+        }
+
+        function changeBookPdfZoom(delta) {
+            bookPdfZoom = Math.max(0.5, Math.min(4, bookPdfZoom + delta));
+            renderBookPdfPage(currentBookPage);
+        }
+
+        function fitBookPdfToScreen() {
+            bookPdfZoom = 1;
+            renderBookPdfPage(currentBookPage);
+        }
+
+        function bindBookPdfPinch() {
+            const area = document.getElementById('book-pdf-canvas-scroll');
+            if (!area || area.dataset.pinchBound === '1') return;
+            area.dataset.pinchBound = '1';
+            area.addEventListener('touchstart', event => {
+                if (event.touches.length === 2) {
+                    bookPdfPinchStartDistance = Math.hypot(
+                        event.touches[0].clientX - event.touches[1].clientX,
+                        event.touches[0].clientY - event.touches[1].clientY
+                    );
+                    bookPdfPinchStartZoom = bookPdfZoom;
+                }
+            }, { passive: true });
+            area.addEventListener('touchmove', event => {
+                if (event.touches.length === 2 && bookPdfPinchStartDistance > 0) {
+                    const distance = Math.hypot(
+                        event.touches[0].clientX - event.touches[1].clientX,
+                        event.touches[0].clientY - event.touches[1].clientY
+                    );
+                    const nextZoom = Math.max(0.5, Math.min(4, bookPdfPinchStartZoom * distance / bookPdfPinchStartDistance));
+                    if (Math.abs(nextZoom - bookPdfZoom) > 0.08) {
+                        bookPdfZoom = nextZoom;
+                        renderBookPdfPage(currentBookPage);
+                    }
+                }
+            }, { passive: true });
+            area.addEventListener('touchend', event => {
+                if (event.touches.length < 2) bookPdfPinchStartDistance = 0;
+            }, { passive: true });
         }
 
         function observeBookPdfResize() {
@@ -1826,10 +1919,12 @@
 
             pdfDoc = null;
             currentPdfPage = 1;
+            pdfZoom = 1;
             activeWorkbook = null;
 
             if (ext === 'pdf') {
                 pdfCont.classList.remove('hidden');
+                bindPdfPinch();
                 addThreeDotsToContainer(pdfCont, true);
                 const reader = new FileReader();
                 reader.onload = function() {
@@ -1877,24 +1972,91 @@
         }
 
         function renderPdfPage(num) {
-            if (!pdfDoc || pdfRenderInProgress) return;
+            if (!pdfDoc) return;
             pdfRenderInProgress = true;
+
             pdfDoc.getPage(num).then(page => {
                 const canvas = document.getElementById('pdf-canvas');
-                const viewport = page.getViewport({ scale: 1.45 });
-                canvas.height = viewport.height;
-                canvas.width = viewport.width;
-                canvas.style.width = viewport.width + 'px';
-                canvas.style.height = viewport.height + 'px';
+                const scrollArea = document.getElementById('pdf-canvas-scroll');
+                const baseViewport = page.getViewport({ scale: 1 });
+                const availableWidth = Math.max(180, scrollArea.clientWidth - 20);
+                pdfFitScale = availableWidth / baseViewport.width;
+                const viewport = page.getViewport({ scale: pdfFitScale * pdfZoom });
+                const outputScale = Math.min(window.devicePixelRatio || 1, 2);
 
-                page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise.then(() => {
+                if (pdfRenderTask) {
+                    try { pdfRenderTask.cancel(); } catch (_) {}
+                }
+
+                canvas.width = Math.max(1, Math.floor(viewport.width * outputScale));
+                canvas.height = Math.max(1, Math.floor(viewport.height * outputScale));
+                canvas.style.width = `${viewport.width}px`;
+                canvas.style.height = `${viewport.height}px`;
+                canvas.style.maxWidth = 'none';
+
+                pdfRenderTask = page.render({
+                    canvasContext: canvas.getContext('2d'),
+                    viewport,
+                    transform: outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null
+                });
+
+                pdfRenderTask.promise.then(() => {
                     pdfRenderInProgress = false;
                     currentPdfPage = num;
                     document.getElementById('pdf-current-page').textContent = num;
                     document.getElementById('pdf-prev-btn').disabled = num <= 1;
                     document.getElementById('pdf-next-btn').disabled = num >= pdfDoc.numPages;
+                    const label = document.getElementById('pdf-zoom-label');
+                    if (label) label.textContent = `${Math.round(pdfZoom * 100)}%`;
+                }).catch(error => {
+                    pdfRenderInProgress = false;
+                    if (error && error.name !== 'RenderingCancelledException') console.error('Error al renderizar PDF:', error);
                 });
-            }).catch(() => { pdfRenderInProgress = false; });
+            }).catch(error => {
+                pdfRenderInProgress = false;
+                console.error('No se pudo obtener la página del PDF:', error);
+            });
+        }
+
+        function changePdfZoom(delta) {
+            pdfZoom = Math.max(0.5, Math.min(4, pdfZoom + delta));
+            renderPdfPage(currentPdfPage);
+        }
+
+        function fitPdfToScreen() {
+            pdfZoom = 1;
+            renderPdfPage(currentPdfPage);
+        }
+
+        function bindPdfPinch() {
+            const area = document.getElementById('pdf-canvas-scroll');
+            if (!area || area.dataset.pinchBound === '1') return;
+            area.dataset.pinchBound = '1';
+            area.addEventListener('touchstart', event => {
+                if (event.touches.length === 2) {
+                    pdfPinchStartDistance = Math.hypot(
+                        event.touches[0].clientX - event.touches[1].clientX,
+                        event.touches[0].clientY - event.touches[1].clientY
+                    );
+                    pdfPinchStartZoom = pdfZoom;
+                }
+            }, { passive: true });
+            area.addEventListener('touchmove', event => {
+                if (event.touches.length === 2 && pdfPinchStartDistance > 0) {
+                    const distance = Math.hypot(
+                        event.touches[0].clientX - event.touches[1].clientX,
+                        event.touches[0].clientY - event.touches[1].clientY
+                    );
+                    const nextZoom = Math.max(0.5, Math.min(4, pdfPinchStartZoom * distance / pdfPinchStartDistance));
+                    if (Math.abs(nextZoom - pdfZoom) > 0.08) {
+                        pdfZoom = nextZoom;
+                        renderPdfPage(currentPdfPage);
+                    }
+                }
+            }, { passive: true });
+            area.addEventListener('touchend', event => {
+                if (event.touches.length < 2) pdfPinchStartDistance = 0;
+            }, { passive: true });
         }
 
         function pdfPrevPage() { if (pdfDoc && currentPdfPage > 1) renderPdfPage(currentPdfPage - 1); }
