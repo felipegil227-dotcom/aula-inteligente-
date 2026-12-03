@@ -1,2 +1,56 @@
-
-[]
+[
+  {
+    "id": "drive-fisica",
+    "title": "Análisis de Fenómenos Físicos",
+    "category": "Ciencias",
+    "author": "COBATAB Plantel 34",
+    "summary": "Libro completo de Análisis de Fenómenos Físicos (200 páginas).",
+    "driveEmbedUrl": "https://google.com",
+    "createdAt": "2026-12-03T10:00:00.000Z"
+  },
+  {
+    "id": "drive-ciencias",
+    "title": "Ciencias Naturales",
+    "category": "Ciencias",
+    "author": "COBATAB Plantel 34",
+    "summary": "Libro completo de Ciencias Naturales.",
+    "driveEmbedUrl": "https://google.com",
+    "createdAt": "2026-12-03T10:01:00.000Z"
+  },
+  {
+    "id": "drive-ciudadania",
+    "title": "Ciudadanía Sexual",
+    "category": "Humanidades",
+    "author": "COBATAB Plantel 34",
+    "summary": "Material educativo sobre Ciudadanía Sexual y derechos.",
+    "driveEmbedUrl": "https://google.com",
+    "createdAt": "2026-12-03T10:02:00.000Z"
+  },
+  {
+    "id": "drive-historia",
+    "title": "Historia de México",
+    "category": "Historia de México",
+    "author": "COBATAB Plantel 34",
+    "summary": "Libro completo de Historia de México.",
+    "driveEmbedUrl": "https://google.com",
+    "createdAt": "2026-12-03T10:03:00.000Z"
+  },
+  {
+    "id": "drive-matematicas",
+    "title": "Matemáticas Básicas",
+    "category": "Matemáticas",
+    "author": "COBATAB Plantel 34",
+    "summary": "Libro completo de Matemáticas Básicas.",
+    "driveEmbedUrl": "https://google.com",
+    "createdAt": "2026-12-03T10:04:00.000Z"
+  },
+  {
+    "id": "drive-python",
+    "title": "Libro de Python",
+    "category": "Tecnología",
+    "author": "COBATAB Plantel 34",
+    "summary": "Guía completa de programación en Python.",
+    "driveEmbedUrl": "https://google.com",
+    "createdAt": "2026-12-03T10:05:00.000Z"
+  }
+]
