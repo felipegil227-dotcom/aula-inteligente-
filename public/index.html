@@ -1377,7 +1377,7 @@
                     <div>
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700 bg-brand-50 px-2.5 py-1 rounded-md">${book.category}</span>
-                            <span class="text-xs text-slate-400">${book.file || book.downloadUrl ? 'PDF' : (book.pages?.length || 1) + ' secciones'}</span>
+                            <span class="text-xs text-slate-400">${book.driveEmbedUrl || book.file || book.downloadUrl ? 'PDF (200 págs)' : (book.pages?.length || 1) + ' secciones'}</span>
                         </div>
                         <h3 class="font-bold text-lg text-slate-900 mt-3 cursor-pointer hover:text-brand-600 transition" onclick="openBookById('${book.id}')">${escapeHTML(book.title)}</h3>
                         <p class="text-xs text-slate-500 mt-0.5">Por: ${escapeHTML(book.author || 'Comunidad escolar')}</p>
@@ -1419,7 +1419,23 @@
             const textDiv = document.getElementById('book-text-content');
             const pdfWrap = document.getElementById('book-pdf-wrapper');
 
-            if (book.file || book.downloadUrl) {
+            const existingDriveFrame = document.getElementById('book-drive-iframe');
+            if (existingDriveFrame) existingDriveFrame.remove();
+
+            if (book.driveEmbedUrl) {
+                pdfWrap.classList.add('hidden');
+                textDiv.classList.add('hidden');
+                const driveFrame = document.createElement('iframe');
+                driveFrame.id = 'book-drive-iframe';
+                driveFrame.src = book.driveEmbedUrl;
+                driveFrame.className = 'w-full h-[72vh] rounded-xl border border-slate-200 bg-slate-100';
+                driveFrame.allow = 'autoplay';
+                driveFrame.title = `Visor de Google Drive: ${book.title || 'Libro'}`;
+                document.getElementById('book-content-area').appendChild(driveFrame);
+                document.getElementById('book-page-indicator').textContent = 'Visor interactivo Google Drive';
+                document.getElementById('book-prev-btn').disabled = true;
+                document.getElementById('book-next-btn').disabled = true;
+            } else if (book.file || book.downloadUrl) {
                 textDiv.classList.add('hidden');
                 pdfWrap.classList.remove('hidden');
                 bookPdfZoom = 1;
@@ -1427,14 +1443,20 @@
                 try {
                     let pdfBytes;
                     if (book.file) pdfBytes = new Uint8Array(await book.file.arrayBuffer());
-                    else { const res = await fetch(book.downloadUrl); if (!res.ok) throw new Error('No se pudo descargar el PDF.'); pdfBytes = new Uint8Array(await res.arrayBuffer()); }
-                    bookPdfDoc = await pdfjsLib.getDocument(pdfBytes).promise;
+                    else {
+                        const res = await fetch(book.downloadUrl);
+                        if (!res.ok) throw new Error('No se pudo descargar el PDF.');
+                        pdfBytes = new Uint8Array(await res.arrayBuffer());
+                    }
+                    bookPdfDoc = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
                     currentBookPage = 1;
                     requestAnimationFrame(() => {
                         renderBookPdfPage(currentBookPage);
                         observeBookPdfResize();
                     });
-                } catch (error) { showToast(error.message || 'No se pudo abrir el PDF.', 'error'); }
+                } catch (error) {
+                    showToast(error.message || 'No se pudo abrir el PDF.', 'error');
+                }
             } else {
                 pdfWrap.classList.add('hidden');
                 textDiv.classList.remove('hidden');
