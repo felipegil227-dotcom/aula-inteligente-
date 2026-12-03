@@ -4,8 +4,9 @@
     "title": "Análisis de Fenómenos Físicos",
     "category": "Ciencias",
     "author": "COBATAB Plantel 34",
-    "summary": "Libro completo de Análisis de Fenómenos Físicos.",
-    "driveEmbedUrl": "PEGA_AQUI_FISICA",
+    "summary": "Libro completo de Análisis de Fenómenos Físicos (200 páginas).",
+    "driveId": "1vH8fHlB8ukMjwSzUQKg7uisxKiCy9yAl",
+    "driveEmbedUrl": "https://google.com",
     "createdAt": "2026-12-03T10:00:00.000Z"
   },
   {
@@ -14,7 +15,8 @@
     "category": "Ciencias",
     "author": "COBATAB Plantel 34",
     "summary": "Libro completo de Ciencias Naturales.",
-    "driveEmbedUrl": "PEGA_AQUI_CIENCIAS",
+    "driveId": "1JzwtugTfvIrXUmjwLiUQbwZODPsUjCJZ",
+    "driveEmbedUrl": "https://google.com",
     "createdAt": "2026-12-03T10:01:00.000Z"
   },
   {
@@ -22,8 +24,9 @@
     "title": "Ciudadanía Sexual",
     "category": "Humanidades",
     "author": "COBATAB Plantel 34",
-    "summary": "Material educativo sobre Ciudadanía Sexual.",
-    "driveEmbedUrl": "PEGA_AQUI_CIUDADANIA",
+    "summary": "Material educativo sobre Ciudadanía Sexual y derechos.",
+    "driveId": "14Fc12e0PdxEz3xf6EMvTdRZ3ckOFbOiH",
+    "driveEmbedUrl": "https://google.com",
     "createdAt": "2026-12-03T10:02:00.000Z"
   },
   {
@@ -32,7 +35,8 @@
     "category": "Historia de México",
     "author": "COBATAB Plantel 34",
     "summary": "Libro completo de Historia de México.",
-    "driveEmbedUrl": "PEGA_AQUI_HISTORIA",
+    "driveId": "1lQUAaHZZ4G6MtkR1QN8BhfuApf2XdWgX",
+    "driveEmbedUrl": "https://google.com",
     "createdAt": "2026-12-03T10:03:00.000Z"
   },
   {
@@ -41,7 +45,8 @@
     "category": "Matemáticas",
     "author": "COBATAB Plantel 34",
     "summary": "Libro completo de Matemáticas Básicas.",
-    "driveEmbedUrl": "PEGA_AQUI_MATEMATICAS",
+    "driveId": "1clpVD5YYUgY4fcuW3Z1ncjjClsjUUwwy",
+    "driveEmbedUrl": "https://google.com",
     "createdAt": "2026-12-03T10:04:00.000Z"
   },
   {
@@ -50,7 +55,8 @@
     "category": "Tecnología",
     "author": "COBATAB Plantel 34",
     "summary": "Guía completa de programación en Python.",
-    "driveEmbedUrl": "PEGA_AQUI_PYTHON",
+    "driveId": "1tGhAE19ED-ADb835zvHr1lcm8Ek7BmOa",
+    "driveEmbedUrl": "https://google.com",
     "createdAt": "2026-12-03T10:05:00.000Z"
   }
 ]
