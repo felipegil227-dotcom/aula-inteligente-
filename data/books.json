@@ -4,8 +4,8 @@
     "title": "Análisis de Fenómenos Físicos",
     "category": "Ciencias",
     "author": "COBATAB Plantel 34",
-    "summary": "Libro completo de Análisis de Fenómenos Físicos (200 páginas).",
-    "driveEmbedUrl": "https://google.com",
+    "summary": "Libro completo de Análisis de Fenómenos Físicos.",
+    "driveEmbedUrl": "PEGA_AQUI_FISICA",
     "createdAt": "2026-12-03T10:00:00.000Z"
   },
   {
@@ -14,7 +14,7 @@
     "category": "Ciencias",
     "author": "COBATAB Plantel 34",
     "summary": "Libro completo de Ciencias Naturales.",
-    "driveEmbedUrl": "https://google.com",
+    "driveEmbedUrl": "PEGA_AQUI_CIENCIAS",
     "createdAt": "2026-12-03T10:01:00.000Z"
   },
   {
@@ -22,8 +22,8 @@
     "title": "Ciudadanía Sexual",
     "category": "Humanidades",
     "author": "COBATAB Plantel 34",
-    "summary": "Material educativo sobre Ciudadanía Sexual y derechos.",
-    "driveEmbedUrl": "https://google.com",
+    "summary": "Material educativo sobre Ciudadanía Sexual.",
+    "driveEmbedUrl": "PEGA_AQUI_CIUDADANIA",
     "createdAt": "2026-12-03T10:02:00.000Z"
   },
   {
@@ -32,7 +32,7 @@
     "category": "Historia de México",
     "author": "COBATAB Plantel 34",
     "summary": "Libro completo de Historia de México.",
-    "driveEmbedUrl": "https://google.com",
+    "driveEmbedUrl": "PEGA_AQUI_HISTORIA",
     "createdAt": "2026-12-03T10:03:00.000Z"
   },
   {
@@ -41,7 +41,7 @@
     "category": "Matemáticas",
     "author": "COBATAB Plantel 34",
     "summary": "Libro completo de Matemáticas Básicas.",
-    "driveEmbedUrl": "https://google.com",
+    "driveEmbedUrl": "PEGA_AQUI_MATEMATICAS",
     "createdAt": "2026-12-03T10:04:00.000Z"
   },
   {
@@ -50,7 +50,7 @@
     "category": "Tecnología",
     "author": "COBATAB Plantel 34",
     "summary": "Guía completa de programación en Python.",
-    "driveEmbedUrl": "https://google.com",
+    "driveEmbedUrl": "PEGA_AQUI_PYTHON",
     "createdAt": "2026-12-03T10:05:00.000Z"
   }
 ]
